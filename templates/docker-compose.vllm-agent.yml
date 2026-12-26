@@ -1,0 +1,40 @@
+# Flags from the vLLM DeepSeek V4 Flash recipe, checked 2026-12-26. Not run by us.
+# Hardware-specific flags from the recipe are omitted.
+# Needs about 200 GB of VRAM. Set TENSOR_PARALLEL to your GPU count.
+# https://github.com/vllm-project/recipes/blob/main/models/deepseek-ai/DeepSeek-V4-Flash.yaml
+services:
+  vllm:
+    image: vllm/vllm-openai:v0.28.0
+    ipc: host
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - hf-cache:/root/.cache/huggingface
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    command:
+      - deepseek-ai/DeepSeek-V4-Flash-0731
+      - --tensor-parallel-size
+      - "${TENSOR_PARALLEL:-8}"
+      - --enable-expert-parallel
+      - --trust-remote-code
+      - --kv-cache-dtype
+      - fp8
+      - --block-size
+      - "256"
+      - --tokenizer-mode
+      - deepseek_v4
+      - --enable-auto-tool-choice
+      - --tool-call-parser
+      - deepseek_v4
+      - --reasoning-parser
+      - deepseek_v4
+      - --reasoning-config
+      - '{"reasoning_parser":"deepseek_v4","reasoning_start_str":"","reasoning_end_str":""}'
+volumes:
+  hf-cache:

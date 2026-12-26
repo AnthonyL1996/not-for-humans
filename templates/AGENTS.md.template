@@ -1,0 +1,15 @@
+# <project>
+
+## Commands
+- Setup: `<command>`
+- Verify (must exit 0 before you report done): `<command>`
+- Run: `<command>`
+
+## Boundaries
+- <directory>: <what belongs here, what it must not import>
+
+## Conventions you cannot infer from the code
+- <non-standard tool, naming or workflow>
+
+## Ask first
+- New dependencies, schema migrations, auth, billing, data deletion, changes to tests or CI.
