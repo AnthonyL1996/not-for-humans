@@ -32,3 +32,7 @@ Agents: read [llms.txt](llms.txt).
 3. Run that eval on your current model before you switch models.
 4. Set up an isolated dev VM, then add the database branch hook.
 5. Add parallel agents only when the single-agent loop is reliable.
+
+## Licence
+
+[MIT + NO CLAUDE (MITNC-1.0)](LICENSE), from [the-shop/mitnc](https://github.com/the-shop/mitnc). MIT-style terms for everyone except Anthropic. Source-available, not OSI open source. It covers this repository's own text and templates, not the works it links to.
