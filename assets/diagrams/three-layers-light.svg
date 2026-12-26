@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg viewBox="0 0 1000 500" width="1000" height="500" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="three-layers-light-title three-layers-light-desc" id="three-layers-light-root">
+  <title id="three-layers-light-title">The Three-Layer Agentic Stack</title>
+  <desc id="three-layers-light-desc">Four-band layer stack from self-hosted compute and boring Linux substrate up to deterministic inner-loop verification and outer-loop orchestration, with the inner loop highlighted as the focal layer.</desc>
+  <defs>
+      <style>#three-layers-light-root { font-family: 'Geist', system-ui, -apple-system, sans-serif; color: #2d3142; }</style>
+    <pattern id="three-layers-light-dots" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="1" cy="1" r="0.9" fill="#2d3142" fill-opacity="0.10"/>
+    </pattern>
+  </defs>
+
+  <rect width="1000" height="500" fill="#f5f5f5"/>
+  <rect width="1000" height="500" fill="url(#three-layers-light-dots)" opacity="0.55"/>
+
+  <!-- Header inside SVG so GitHub embeds carry editorial title -->
+  <text x="120" y="40" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, SFMono-Regular, monospace" letter-spacing="0.18em">01 · ARCHITECTURE STACK</text>
+  <text x="120" y="72" fill="#2d3142" font-size="28" font-weight="400" font-family="'Instrument Serif', Georgia, serif">Fix the lower layer before scaling the one above it</text>
+
+  <!-- Left direction axis -->
+  <text x="64" y="104" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, SFMono-Regular, monospace" letter-spacing="0.16em" text-anchor="middle">SCALE</text>
+  <line x1="64" y1="120" x2="64" y2="396" stroke="#2d3142" stroke-width="1" stroke-opacity="0.28"/>
+  <polygon points="60,124 68,124 64,112" fill="#4f5d75"/>
+  <text x="64" y="416" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, SFMono-Regular, monospace" letter-spacing="0.16em" text-anchor="middle">METAL</text>
+
+  <!-- Top & bottom hairlines -->
+  <line x1="120" y1="108" x2="960" y2="108" stroke="#2d3142" stroke-width="1" stroke-opacity="0.12"/>
+  <line x1="120" y1="396" x2="960" y2="396" stroke="#2d3142" stroke-width="1" stroke-opacity="0.12"/>
+
+  <!-- L3: Outer Loop -->
+  <rect x="120" y="108" width="840" height="72" fill="#ffffff"/>
+  <line x1="120" y1="180" x2="960" y2="180" stroke="#2d3142" stroke-width="1" stroke-opacity="0.12"/>
+  <text x="144" y="148" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, SFMono-Regular, monospace" letter-spacing="0.14em">L3</text>
+  <text x="208" y="140" fill="#2d3142" font-size="15" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif">Outer Loop · Orchestration</text>
+  <text x="208" y="160" fill="#4f5d75" font-size="10" font-family="'Geist', system-ui, -apple-system, sans-serif">Scale only when tasks cleanly decompose</text>
+  <text x="936" y="148" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, SFMono-Regular, monospace" text-anchor="end" letter-spacing="0.06em">builder+verifier · worktrees · stop rules</text>
+
+  <!-- L2: Inner Loop (FOCAL CORAL) -->
+  <rect x="120" y="180" width="840" height="72" fill="#bf4520" fill-opacity="0.08"/>
+  <rect x="120" y="180" width="840" height="72" fill="none" stroke="#bf4520" stroke-width="1.2"/>
+  <text x="144" y="220" fill="#bf4520" font-size="9" font-weight="600" font-family="'Geist Mono', ui-monospace, SFMono-Regular, monospace" letter-spacing="0.14em">L2</text>
+  <text x="208" y="212" fill="#2d3142" font-size="15" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif">Inner Loop · Deterministic Verification</text>
+  <text x="208" y="232" fill="#bf4520" font-size="10" font-family="'Geist', system-ui, -apple-system, sans-serif">The pay-rent layer: mechanical checks beat longer prompts</text>
+  <text x="936" y="220" fill="#bf4520" font-size="9" font-weight="600" font-family="'Geist Mono', ui-monospace, SFMono-Regular, monospace" text-anchor="end" letter-spacing="0.06em">types · steering lints · contracts · proof</text>
+
+  <!-- L1: Substrate -->
+  <rect x="120" y="252" width="840" height="72" fill="#f5f5f5"/>
+  <line x1="120" y1="324" x2="960" y2="324" stroke="#2d3142" stroke-width="1" stroke-opacity="0.12"/>
+  <text x="144" y="292" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, SFMono-Regular, monospace" letter-spacing="0.14em">L1</text>
+  <text x="208" y="284" fill="#2d3142" font-size="15" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif">Substrate · Boring Linux OS</text>
+  <text x="208" y="304" fill="#4f5d75" font-size="10" font-family="'Geist', system-ui, -apple-system, sans-serif">Optimize for LLM training priors, not human shell taste</text>
+  <text x="936" y="292" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, SFMono-Regular, monospace" text-anchor="end" letter-spacing="0.06em">Ubuntu+Bash · disposable VM · proxy secrets</text>
+
+  <!-- L0: Compute & State -->
+  <rect x="120" y="324" width="840" height="72" fill="#ececec"/>
+  <text x="144" y="364" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, SFMono-Regular, monospace" letter-spacing="0.14em">L0</text>
+  <text x="208" y="356" fill="#2d3142" font-size="15" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif">Compute &amp; Isolated State</text>
+  <text x="208" y="376" fill="#4f5d75" font-size="10" font-family="'Geist', system-ui, -apple-system, sans-serif">Parallel inference + zero-collision database branches</text>
+  <text x="936" y="364" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, SFMono-Regular, monospace" text-anchor="end" letter-spacing="0.06em">vLLM (4x A100 / consumer) · Neon / Postgres</text>
+
+  <!-- Footer callout -->
+  <text x="120" y="448" fill="#bf4520" font-size="8" font-weight="600" font-family="'Geist Mono', ui-monospace, SFMono-Regular, monospace" letter-spacing="0.16em">FOCAL RULE</text>
+  <text x="220" y="448" fill="#4f5d75" font-size="13" font-family="'Instrument Serif', Georgia, serif" font-style="italic">Parallel agents on a weak verifier do not ship faster — they just scale unchecked slop.</text>
+</svg>

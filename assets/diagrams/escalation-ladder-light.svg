@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg viewBox="0 0 1000 620" width="1000" height="620" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="escalation-ladder-light-title escalation-ladder-light-desc" id="escalation-ladder-light-root">
+  <title id="escalation-ladder-light-title">Orchestration Escalation Ladder</title>
+  <desc id="escalation-ladder-light-desc">Decision flowchart routing tasks from skipping agents to single thread, parallel lanes, or the default builder plus fresh verifier loop based on objective checks and modularity.</desc>
+  <defs>
+      <style>#escalation-ladder-light-root { font-family: 'Geist', system-ui, -apple-system, sans-serif; color: #2d3142; }</style>
+    <pattern id="escalation-ladder-light-dots" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="1" cy="1" r="0.9" fill="#2d3142" fill-opacity="0.10"/>
+    </pattern>
+    <marker id="escalation-ladder-light-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/>
+    </marker>
+    <marker id="escalation-ladder-light-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#bf4520"/>
+    </marker>
+  </defs>
+
+  <rect width="1000" height="620" fill="#f5f5f5"/>
+  <rect width="1000" height="620" fill="url(#escalation-ladder-light-dots)" opacity="0.55"/>
+
+  <!-- Header -->
+  <text x="64" y="40" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, SFMono-Regular, monospace" letter-spacing="0.18em">03 · OUTER LOOP ORCHESTRATION</text>
+  <text x="64" y="72" fill="#2d3142" font-size="28" font-weight="400" font-family="'Instrument Serif', Georgia, serif">When to scale up — and when to skip the loop</text>
+
+  <!-- Connectors (orthogonal only, drawn before nodes) -->
+  <!-- Start (y=136) -> D1 (y=164) -->
+  <line x1="280" y1="136" x2="280" y2="160" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#escalation-ladder-light-arrow)"/>
+  <!-- D1 NO -> Skip (right) -->
+  <line x1="400" y1="208" x2="540" y2="208" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#escalation-ladder-light-arrow)"/>
+  <!-- D1 YES -> D2 (down) -->
+  <line x1="280" y1="256" x2="280" y2="288" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#escalation-ladder-light-arrow)"/>
+  <!-- D2 YES -> Single Thread (right) -->
+  <line x1="400" y1="336" x2="540" y2="336" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#escalation-ladder-light-arrow)"/>
+  <!-- D2 NO -> D3 (down) -->
+  <line x1="280" y1="384" x2="280" y2="416" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#escalation-ladder-light-arrow)"/>
+  <!-- D3 YES -> Parallel / Best of N (right) -->
+  <line x1="400" y1="464" x2="540" y2="464" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#escalation-ladder-light-arrow)"/>
+  <!-- D3 NO (coupled) -> Builder + Fresh Verifier (down, CORAL focal path) -->
+  <line x1="280" y1="512" x2="280" y2="540" stroke="#bf4520" stroke-width="1.4" marker-end="url(#escalation-ladder-light-arrow-accent)"/>
+
+  <!-- Arrow labels (opaque paper mask, 6-10px off stroke) -->
+  <rect x="456" y="188" width="28" height="14" rx="2" fill="#f5f5f5"/>
+  <text x="470" y="198" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, SFMono-Regular, monospace" text-anchor="middle" letter-spacing="0.12em">NO</text>
+
+  <rect x="292" y="264" width="32" height="14" rx="2" fill="#f5f5f5"/>
+  <text x="308" y="274" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, SFMono-Regular, monospace" text-anchor="middle" letter-spacing="0.12em">YES</text>
+
+  <rect x="454" y="316" width="32" height="14" rx="2" fill="#f5f5f5"/>
+  <text x="470" y="326" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, SFMono-Regular, monospace" text-anchor="middle" letter-spacing="0.12em">YES</text>
+
+  <rect x="292" y="392" width="28" height="14" rx="2" fill="#f5f5f5"/>
+  <text x="306" y="402" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, SFMono-Regular, monospace" text-anchor="middle" letter-spacing="0.12em">NO</text>
+
+  <rect x="454" y="444" width="32" height="14" rx="2" fill="#f5f5f5"/>
+  <text x="470" y="454" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, SFMono-Regular, monospace" text-anchor="middle" letter-spacing="0.12em">YES</text>
+
+  <rect x="292" y="518" width="28" height="14" rx="2" fill="#f5f5f5"/>
+  <text x="306" y="528" fill="#bf4520" font-size="8" font-weight="600" font-family="'Geist Mono', ui-monospace, SFMono-Regular, monospace" text-anchor="middle" letter-spacing="0.12em">NO</text>
+
+  <!-- Start Oval -->
+  <rect x="200" y="96" width="160" height="40" rx="20" fill="#2d3142" stroke="#2d3142" stroke-width="1" fill-opacity="0.03" stroke-opacity="0.32"/>
+  <text x="280" y="120" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">New engineering task</text>
+
+  <!-- Diamond 1 -->
+  <polygon points="280,164 400,208 280,256 160,208" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+  <text x="280" y="204" fill="#2d3142" font-size="11.5" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">Objective check</text>
+  <text x="280" y="220" fill="#2d3142" font-size="11.5" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">exists?</text>
+
+  <!-- Outcome 0: Skip -->
+  <rect x="544" y="180" width="388" height="56" rx="6" fill="#ececec" stroke="#4f5d75" stroke-width="1"/>
+  <text x="568" y="204" fill="#2d3142" font-size="12.5" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif">Skip the agent loop</text>
+  <text x="568" y="222" fill="#4f5d75" font-size="9.5" font-family="'Geist Mono', ui-monospace, SFMono-Regular, monospace">taste-only work or one-off faster by hand</text>
+
+  <!-- Diamond 2 -->
+  <polygon points="280,292 400,336 280,384 160,336" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+  <text x="280" y="332" fill="#2d3142" font-size="11.5" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">Simple, single</text>
+  <text x="280" y="348" fill="#2d3142" font-size="11.5" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">module?</text>
+
+  <!-- Outcome 1: Single thread -->
+  <rect x="544" y="308" width="388" height="56" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+  <text x="568" y="332" fill="#2d3142" font-size="12.5" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif">1. Single Thread</text>
+  <text x="568" y="350" fill="#4f5d75" font-size="9.5" font-family="'Geist Mono', ui-monospace, SFMono-Regular, monospace">~4x chat tokens · lowest coordination tax</text>
+
+  <!-- Diamond 3 -->
+  <polygon points="280,420 400,464 280,512 160,464" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+  <text x="280" y="460" fill="#2d3142" font-size="11.5" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">Cleanly separable</text>
+  <text x="280" y="476" fill="#2d3142" font-size="11.5" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">or sweep?</text>
+
+  <!-- Outcome 3: Parallel / Best of N -->
+  <rect x="544" y="436" width="388" height="56" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+  <text x="568" y="460" fill="#2d3142" font-size="12.5" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif">3. Parallel Lanes or Best of N</text>
+  <text x="568" y="478" fill="#4f5d75" font-size="9.5" font-family="'Geist Mono', ui-monospace, SFMono-Regular, monospace">up to ~15x tokens · separate worktrees + DB branches</text>
+
+  <!-- Outcome 2 (FOCAL CORAL): Builder + Fresh Verifier -->
+  <rect x="64" y="544" width="432" height="56" rx="6" fill="#bf4520" stroke="#bf4520" stroke-width="1.2" fill-opacity="0.08"/>
+  <text x="88" y="568" fill="#2d3142" font-size="13" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif">2. Builder + Fresh Verifier (Default)</text>
+  <text x="88" y="586" fill="#bf4520" font-size="9.5" font-weight="600" font-family="'Geist Mono', ui-monospace, SFMono-Regular, monospace">coupled work stays single-threaded; fresh context kills bias</text>
+
+  <!-- Side note for Combined Loop -->
+  <rect x="544" y="544" width="388" height="56" rx="6" fill="#2d3142" stroke="#2d3142" stroke-width="1" stroke-dasharray="4,3" fill-opacity="0.03" stroke-opacity="0.12"/>
+  <text x="568" y="568" fill="#4f5d75" font-size="12" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif">4. High-Stakes: Combined Loop</text>
+  <text x="568" y="586" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, SFMono-Regular, monospace">multi-model council → build/verify → specialist review</text>
+</svg>

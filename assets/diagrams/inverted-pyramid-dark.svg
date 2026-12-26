@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg viewBox="0 0 1000 500" width="1000" height="500" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="inverted-pyramid-dark-title inverted-pyramid-dark-desc" id="inverted-pyramid-dark-root">
+  <title id="inverted-pyramid-dark-title">The Inverted Pyramid of Trust</title>
+  <desc id="inverted-pyramid-dark-desc">Point-down inverted pyramid ordering agent guardrails from widest and most trusted codebase design down to narrowest and least trusted prose rules in AGENTS.md.</desc>
+  <defs>
+      <style>#inverted-pyramid-dark-root { font-family: 'Geist', system-ui, -apple-system, sans-serif; color: #f5f5f5; }</style>
+    <pattern id="inverted-pyramid-dark-dots" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="1" cy="1" r="0.9" fill="#f5f5f5" fill-opacity="0.10"/>
+    </pattern>
+  </defs>
+
+  <rect width="1000" height="500" fill="#2d3142"/>
+  <rect width="1000" height="500" fill="url(#inverted-pyramid-dark-dots)" opacity="0.55"/>
+
+  <!-- Header -->
+  <text x="120" y="40" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', ui-monospace, SFMono-Regular, monospace" letter-spacing="0.18em">02 · INNER LOOP VERIFICATION</text>
+  <text x="120" y="72" fill="#f5f5f5" font-size="28" font-weight="400" font-family="'Instrument Serif', Georgia, serif">The Inverted Pyramid of Trust</text>
+
+  <!-- Left axis -->
+  <line x1="84" y1="116" x2="84" y2="380" stroke="#f5f5f5" stroke-width="1" stroke-opacity="0.28"/>
+  <polygon points="80,120 88,120 84,108" fill="#bfc0c0"/>
+  <text x="64" y="252" fill="#bfc0c0" font-size="8" font-family="'Geist Mono', ui-monospace, SFMono-Regular, monospace" letter-spacing="0.16em" text-anchor="middle" transform="rotate(-90 64 252)">HIGHER TRUST · MORE MECHANICAL ↑</text>
+
+  <!-- Band 1 (Top, widest): Codebase & API Design -->
+  <polygon points="140,108 780,108 716,176 204,176" fill="#f5f5f5" stroke="#f5f5f5" stroke-width="1" fill-opacity="0.05" stroke-opacity="0.12"/>
+  <text x="460" y="138" fill="#f5f5f5" font-size="14" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">Codebase &amp; API Design</text>
+  <text x="460" y="158" fill="#bfc0c0" font-size="9.5" font-family="'Geist Mono', ui-monospace, SFMono-Regular, monospace" text-anchor="middle">clear boundaries · one obvious pattern · delete dead code</text>
+  <text x="800" y="146" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', ui-monospace, SFMono-Regular, monospace" letter-spacing="0.10em">MOST TRUSTED</text>
+
+  <!-- Band 2: Static & Mechanical Checks -->
+  <polygon points="204,176 716,176 652,244 268,244" fill="#f5f5f5" stroke="#f5f5f5" stroke-width="1" fill-opacity="0.05" stroke-opacity="0.12"/>
+  <text x="460" y="206" fill="#f5f5f5" font-size="14" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">Static &amp; Mechanical Checks</text>
+  <text x="460" y="226" fill="#bfc0c0" font-size="9.5" font-family="'Geist Mono', ui-monospace, SFMono-Regular, monospace" text-anchor="middle">strict types · dependency linters · steering error messages</text>
+  <text x="736" y="214" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', ui-monospace, SFMono-Regular, monospace" letter-spacing="0.10em">ZERO-COST GATE</text>
+
+  <!-- Band 3: Runtime & Formal Verification -->
+  <polygon points="268,244 652,244 588,312 332,312" fill="#f5f5f5" stroke="#f5f5f5" stroke-width="1" fill-opacity="0.05" stroke-opacity="0.12"/>
+  <text x="460" y="274" fill="#f5f5f5" font-size="14" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">Runtime &amp; Formal Verification</text>
+  <text x="460" y="294" fill="#bfc0c0" font-size="9.5" font-family="'Geist Mono', ui-monospace, SFMono-Regular, monospace" text-anchor="middle">Hypothesis · Pandera · verification artifacts</text>
+  <text x="672" y="282" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', ui-monospace, SFMono-Regular, monospace" letter-spacing="0.10em">PROOF OVER DIFFS</text>
+
+  <!-- Band 4 (Bottom apex, narrowest — FOCAL CORAL): Prose / AGENTS.md -->
+  <polygon points="332,312 588,312 460,404" fill="#f08a59" stroke="#f08a59" stroke-width="1.2" fill-opacity="0.12"/>
+  <text x="460" y="344" fill="#f5f5f5" font-size="13" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">Prose Rules</text>
+  <text x="460" y="362" fill="#f08a59" font-size="9" font-weight="600" font-family="'Geist Mono', ui-monospace, SFMono-Regular, monospace" text-anchor="middle">AGENTS.md &lt;100 lines</text>
+  <text x="596" y="352" fill="#f08a59" font-size="9" font-weight="600" font-family="'Geist Mono', ui-monospace, SFMono-Regular, monospace" letter-spacing="0.10em">LEAST TRUSTED</text>
+
+  <!-- Footer -->
+  <line x1="120" y1="432" x2="940" y2="432" stroke="#f5f5f5" stroke-width="0.8" stroke-opacity="0.12"/>
+  <text x="120" y="460" fill="#bfc0c0" font-size="13" font-family="'Instrument Serif', Georgia, serif" font-style="italic">Push recurring mistakes upward into mechanical checks — not downward into longer prompts. (Lauren Tan)</text>
+</svg>
