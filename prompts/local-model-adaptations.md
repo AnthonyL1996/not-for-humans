@@ -1,5 +1,7 @@
 # Adapting prompts for a local model
 
+Last verified: 2026-12-26
+
 - Name a worker limit your KV cache can serve. "Use 30 agents" will not work.
 - State the exact verify command; do not rely on the model to infer it.
 - Split long audits into one file or module per fresh session.

@@ -35,4 +35,7 @@ Agents: read [llms.txt](llms.txt).
 
 ## Licence
 
-[MIT + NO CLAUDE (MITNC-1.0)](LICENSE), from [the-shop/mitnc](https://github.com/the-shop/mitnc). MIT-style terms for everyone except Anthropic. Source-available, not OSI open source. It covers this repository's own text and templates, not the works it links to.
+- **Documentation and prose:** [MIT + NO CLAUDE (MITNC-1.0)](LICENSE), from [the-shop/mitnc](https://github.com/the-shop/mitnc). MIT-style terms for everyone except Anthropic; source-available, not OSI open source.
+- **Templates (`templates/`):** [MIT License](templates/LICENSE), so scripts and compose files can be copied into any repository without downstream licence friction.
+
+Neither licence covers the third-party works linked from this repository.

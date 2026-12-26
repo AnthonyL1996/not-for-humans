@@ -1,8 +1,31 @@
 # Software development
 
+Last verified: 2026-12-26
+
 - Default: [builder and verifier](../03-outer-loop-orchestration/7-orchestration-patterns.md).
 - Parallel lanes only for cleanly separated modules, each with its own worktree and database branch.
-- Enforce module boundaries with lint rules.
+- Enforce module boundaries with lint rules whose error messages tell the agent what to use instead.
 - Pull requests carry [verification artifacts](../02-inner-loop-verification/verification-artifacts.md).
 - Reviewers, one concern each: security and auth, edge cases, query efficiency, simplicity.
 - A person decides on merge. Passing tests is not the same as mergeable: in a [METR review](https://metr.org/notes/2026-03-10-many-swe-bench-passing-prs-would-not-be-merged-into-main/) of 296 agent PRs that passed the grader, its pass rate was about 24 points above maintainers' merge rate, after adjusting for how often they merged human patches.
+
+## Example: lint error as a steering prompt
+
+Instead of adding a paragraph to `AGENTS.md` telling agents not to import the DB client in UI code, enforce it mechanically with an actionable message:
+
+```json
+{
+  "rules": {
+    "no-restricted-imports": ["error", {
+      "paths": [{
+        "name": "@/db/client",
+        "message": "Do not import db/client in routes or UI. Call a typed repository helper in src/data/ instead."
+      }]
+    }]
+  }
+}
+```
+
+## Pre-merge check
+
+Flag any PR where the agent modified test assertions, linter configs, or CI workflows—those diffs require explicit human sign-off.

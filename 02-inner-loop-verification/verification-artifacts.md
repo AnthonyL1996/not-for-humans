@@ -1,5 +1,7 @@
 # Verification artifacts
 
+Last verified: 2026-12-26
+
 A run should leave proof that a reviewer can check without reading the whole diff.
 
 | Change | Artifact |

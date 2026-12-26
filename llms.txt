@@ -36,5 +36,7 @@
 - [Maintenance audits](prompts/maintenance-audits.md)
 - [Local model adaptations](prompts/local-model-adaptations.md)
 - [AGENTS.md template](templates/AGENTS.md.template)
-- [vLLM compose](templates/docker-compose.vllm-agent.yml)
+- [vLLM compose (Hopper/Blackwell DeepSeek)](templates/docker-compose.vllm-agent.yml)
+- [vLLM compose (4x A100 80GB / Ampere)](templates/docker-compose.vllm-4xa100.yml)
 - [Neon branch hook](templates/neon-branch-hook.sh)
+- [Local Postgres worktree hook](templates/postgres-worktree-hook.sh)

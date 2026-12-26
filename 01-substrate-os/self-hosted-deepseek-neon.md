@@ -2,30 +2,37 @@
 
 Last verified: 2026-12-26
 
-## Hardware first
+## Hardware tiers
 
-Current DeepSeek models do not fit one or two consumer GPUs.
+Match the model and precision to your GPUs before planning worker counts.
 
-| Model | Download | Minimum in the vLLM recipe |
-|---|---|---|
-| [V4-Flash-0731](https://huggingface.co/deepseek-ai/DeepSeek-V4-Flash-0731) | 167 GB | 200 GB VRAM |
-| [V4.1-Flash-1214](https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214) | 510 GB | not listed yet; the same-size 1017 checkpoint is listed at about 614 GB VRAM, less with host-memory offload |
+| Tier | Hardware | Precision | Realistic agentic models | Concurrency |
+|---|---|---|---|---|
+| Consumer | 1–2x 24–48 GB GPUs | 4-bit (AWQ/GPTQ/GGUF) or BF16 (smaller) | [Qwen3-Coder-30B-A3B-Instruct](https://huggingface.co/Qwen/Qwen3-Coder-30B-A3B-Instruct) (~16–20 GB at 4-bit; 3B active) | 1–2 workers, 32k–64k ctx |
+| Mid-tier server | **4x A100 80GB** (320 GB VRAM, Ampere `sm_80`) | **BF16** or **W4A16/AWQ** (Marlin); **no native FP8** | 30B–70B dense/MoE in BF16 (huge KV cache), or 4-bit quantized 120B–250B+ MoE | 4–12+ workers (model-dependent) |
+| Datacenter | Hopper/Blackwell (H100/H200/GB200) | Native FP8 | [DeepSeek-V4-Flash-0731](https://huggingface.co/deepseek-ai/DeepSeek-V4-Flash-0731) (167 GB; ~200 GB min VRAM) or [V4.1-Flash-1214](https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214) (510 GB; ~614 GB est. from 1017 recipe) | Benchmark with your ctx length |
 
-The minimum is the recipe's estimate (weights × 1.2), not a tested load, and leaves little room for KV cache. We found no published measurement of it serving several agents at long context, so benchmark before planning worker counts. With less hardware, choose a smaller open-weight model, or call a hosted API and self-host only the agent environment.
+### 4x A100 80GB (`sm_80`) capabilities and caveats
 
-## Serving
+- **No native FP8 Tensor Cores:** Ampere (`sm_80`) lacks the hardware FP8 units that Hopper (`sm_90`) and Blackwell (`sm_100`) use. Native FP8 recipes such as DeepSeek-V4-Flash will fail or fall back unless dequantized or run via W4A16/AWQ/GGUF.
+- **High-concurrency sweet spot:** Running a 30B-class MoE model like `Qwen3-Coder-30B-A3B-Instruct` in BF16 across `TP=4` uses roughly 60 GB for weights, leaving ~230+ GB for KV cache—enough to serve parallel agent worktrees at 64k–128k context with low time-to-first-token.
+- **Larger models on 4x A100:** Models like `Qwen3-Coder-480B-A35B-Instruct` (~960 GB BF16, ~480 GB FP8) still exceed 320 GB even at FP8 and need 8x 80GB GPUs or aggressive 4-bit quantization with tight KV-cache headroom.
+- **Council / hybrid routing:** Keep local 4x A100 workers on the high-volume inner loop (editing, test fixing, linting) and route only low-volume design or council reviews to a second model family or external frontier API.
 
-- [vLLM](https://recipes.vllm.ai/) or SGLang for parallel agents. In [one H100 benchmark](https://winder.ai/vllm-vs-ollama-vs-sglang-llm-inference-comparison/) on a 27B model at 10 concurrent requests output tokens/s were: SGLang 627, vLLM 589, llama.cpp 138, Ollama 33. Formats differed (FP8 for the first two, Q8_0 GGUF for the others).
-- llama.cpp is competitive for a single stream and handles CPU/GPU offload. Which is faster depends on the model and format.
-- Test tool calling with your exact model, engine version and parser flags before trusting an agent run.
+## Self-hosted inference stack
 
-Starting point: [compose file](../templates/docker-compose.vllm-agent.yml).
+- **Engine:** Use [vLLM](https://docs.vllm.ai/) or SGLang for parallel agents. In [one H100 benchmark](https://winder.ai/vllm-vs-ollama-vs-sglang-llm-inference-comparison/) on a 27B model at 10 concurrent requests, output tokens/s were: SGLang 627, vLLM 589, llama.cpp 138, Ollama 33 (FP8 for the first two, Q8_0 GGUF for the others).
+- **Prefix caching (`--enable-prefix-caching`):** Essential for coding agents that resend the same system prompt, `AGENTS.md`, and repo files every turn ([vLLM APC docs](https://docs.vllm.ai/en/latest/features/automatic_prefix_caching/)).
+- **Chunked prefill (`--enable-chunked-prefill`):** Prevents one agent ingesting a large file from stalling short tool calls from other workers.
+- **Tool-call parser verification:** Always run a smoke test of tool calling (`--enable-auto-tool-choice` + model-specific `--tool-call-parser`) on your exact engine version before running multi-step loops.
+- **Single-stream fallback:** `llama.cpp` is competitive for one stream and CPU/GPU offload, but verify tool-call reliability for your chosen GGUF.
+
+Templates: [4x A100 80GB compose](../templates/docker-compose.vllm-4xa100.yml) | [Hopper/Blackwell DeepSeek compose](../templates/docker-compose.vllm-agent.yml).
 
 ## Database branch per worktree
 
-[Neon](https://neon.com/guides/git-worktrees-neon-branching) can create a branch from a `post-checkout` hook, so each worker runs migrations on its own copy. See the [hook template](../templates/neon-branch-hook.sh). Branch count is limited by plan, and branches need cleanup. The hook creates schema-only branches by default, which count against the plan's root-branch allowance.
-
-This uses Neon Cloud. The engine is Apache-2.0, but the repository's [local control plane](https://github.com/neondatabase/neon/blob/main/control_plane/README.md) is documented as unsuitable for production. For a fully local stack, one plain Postgres database per worktree, created from a template database, covers most of the need.
+- **Neon Cloud:** [Neon](https://neon.com/guides/git-worktrees-neon-branching) can create a branch from a `post-checkout` hook so each worker runs migrations in isolation ([Neon hook template](../templates/neon-branch-hook.sh)). The hook defaults to `--schema-only`, which counts against the plan's root-branch allowance—delete branches when removing worktrees.
+- **Fully local Postgres:** Neon's [local control plane](https://github.com/neondatabase/neon/blob/main/control_plane/README.md) is documented as unsuitable for production. For a zero-cloud stack, clone a local Postgres template database per worktree with `createdb -T` ([local Postgres hook template](../templates/postgres-worktree-hook.sh)).
 
 ## Moving from a cloud agent service
 
