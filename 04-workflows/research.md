@@ -24,4 +24,4 @@ Write this from the runner script at the end of every experiment—never hand-ty
 }
 ```
 
-If `shuffled_label_auc` is far from `0.50`, stop immediately: you have a leakage bug, not a result.
+If `shuffled_label_auc` is far from `0.50` beyond sampling noise, stop and look for a pipeline bug. A value near `0.50` does not rule out target leakage or duplicate rows.

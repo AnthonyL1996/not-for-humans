@@ -1,11 +1,18 @@
 #!/usr/bin/env bash
-# Install: cp templates/neon-branch-hook.sh .git/hooks/post-checkout && chmod +x .git/hooks/post-checkout
+# Install: cp -n templates/neon-branch-hook.sh .git/hooks/post-checkout && chmod +x .git/hooks/post-checkout
 # Needs: neon CLI (authenticated), NEON_PROJECT_ID. Add .env.neon to .gitignore and load it in your app.
 # Creates a schema-only branch by default (counts against your plan's root-branch allowance).
 # Set NEON_COPY_DATA=1 to copy parent data (never use with production data).
+# Schema-only copies no rows, including migration history (_prisma_migrations,
+# flyway_schema_history): baseline your migration tool first, or copy a sanitised parent.
+# Root-branch limit per project: Free 3, Launch 5, Scale 25, including main.
 # Cleanup when removing a worktree:
 #   neon branches delete <branch-name> --project-id "$NEON_PROJECT_ID"
 # Tested against a stub neon CLI; not yet run against a live Neon project.
+# cp -n keeps an existing post-checkout hook (Git LFS installs one): merge by hand then.
+# With core.hooksPath set (Husky does), install there instead of .git/hooks.
+# On failure the worktree still exists without a database: do not start the worker.
+# The URL file is readable by the agent: use a dedicated low-privilege role.
 set -euo pipefail
 
 # git passes an all-zero previous HEAD for a new worktree (and for a fresh clone)

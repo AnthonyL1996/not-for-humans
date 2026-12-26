@@ -1,5 +1,8 @@
 # vLLM compose for DeepSeek-V4-Flash on Hopper/Blackwell GPUs (FP8).
-# Flags checked against vLLM recipe 2026-12-26; not run by us.
+# Not run by us. Parsers follow the vLLM recipe; prefix-caching, chunked-prefill and
+# max-model-len are our additions. The recipe reports 8x H100 with TP8 + expert parallel
+# serving on vLLM 0.26.0 and failing at startup on 0.27.0 (vllm#52065); test on your
+# image, or use its --data-parallel-size 4 layout.
 # Requires ~200 GB VRAM and native FP8 hardware (H100/H200/GB200). For 4x A100 80GB, use docker-compose.vllm-4xa100.yml.
 # https://github.com/vllm-project/recipes/blob/main/models/deepseek-ai/DeepSeek-V4-Flash.yaml
 services:
@@ -10,6 +13,7 @@ services:
       - "127.0.0.1:8000:8000"
     environment:
       - HF_TOKEN=${HF_TOKEN:-}
+      - VLLM_API_KEY
     volumes:
       - hf-cache:/root/.cache/huggingface
     deploy:
@@ -42,6 +46,7 @@ services:
       - deepseek_v4
       - --reasoning-config
       - '{"reasoning_parser":"deepseek_v4","reasoning_start_str":"","reasoning_end_str":""}'
-      # Set VLLM_API_KEY in the environment if exposing beyond 127.0.0.1
+      # Export VLLM_API_KEY to require a key on /v1, /v2 and /inference. Other endpoints
+      # stay unauthenticated: do not expose this port without a reverse proxy or firewall.
 volumes:
   hf-cache:

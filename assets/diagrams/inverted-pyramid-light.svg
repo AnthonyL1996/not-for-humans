@@ -42,7 +42,7 @@
   <!-- Band 4 (Bottom apex, narrowest — FOCAL CORAL): Prose / AGENTS.md -->
   <polygon points="332,312 588,312 460,404" fill="#bf4520" stroke="#bf4520" stroke-width="1.2" fill-opacity="0.08"/>
   <text x="460" y="344" fill="#2d3142" font-size="13" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">Prose Rules</text>
-  <text x="460" y="362" fill="#bf4520" font-size="9" font-weight="600" font-family="'Geist Mono', ui-monospace, SFMono-Regular, monospace" text-anchor="middle">AGENTS.md &lt;100 lines</text>
+  <text x="460" y="362" fill="#bf4520" font-size="9" font-weight="600" font-family="'Geist Mono', ui-monospace, SFMono-Regular, monospace" text-anchor="middle">keep AGENTS.md short</text>
   <text x="596" y="352" fill="#bf4520" font-size="9" font-weight="600" font-family="'Geist Mono', ui-monospace, SFMono-Regular, monospace" letter-spacing="0.10em">LEAST TRUSTED</text>
 
   <!-- Footer -->

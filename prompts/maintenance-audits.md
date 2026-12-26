@@ -2,7 +2,7 @@
 
 Last verified: 2026-12-26
 
-Original copy-pasteable prompts inspired by the ten maintenance audits in [Theo's thread](https://x.com/theo/status/2136193752117252340), adapted with stop rules, worker caps, and no auto-merge. Replace `<N>` with your KV-cache worker limit (typically 3–6 locally).
+Adapted from the ten maintenance audits in [Theo's thread](https://x.com/theo/status/2136193752117252340): the topics and order are Theo's, the prompts are reworded with added safety limits. Replace `<N>` with your worker limit, and append to every prompt: `Stop after <K> pull requests or <budget>, then report what is left.`
 
 ### 1. History retention (run first)
 > Audit all coding-agent configs on this machine (OpenCode, Codex, Claude Code, Antigravity, etc.). Verify transcript retention is at least 180 days. Report current settings and exact config edits needed; ask before modifying files.

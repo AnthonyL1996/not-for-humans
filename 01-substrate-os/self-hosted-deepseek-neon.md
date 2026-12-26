@@ -4,7 +4,7 @@ Last verified: 2026-12-26
 
 ## Hardware tiers
 
-Match the model and precision to your GPUs before planning worker counts.
+Match the model and precision to your GPUs before planning worker counts. Worker counts, context sizes and memory headroom below are our estimates, not measurements.
 
 | Tier | Hardware | Precision | Realistic agentic models | Concurrency |
 |---|---|---|---|---|
@@ -14,8 +14,8 @@ Match the model and precision to your GPUs before planning worker counts.
 
 ### 4x A100 80GB (`sm_80`) capabilities and caveats
 
-- **No native FP8 Tensor Cores:** Ampere (`sm_80`) lacks the hardware FP8 units that Hopper (`sm_90`) and Blackwell (`sm_100`) use. Native FP8 recipes such as DeepSeek-V4-Flash will fail or fall back unless dequantized or run via W4A16/AWQ/GGUF.
-- **High-concurrency sweet spot:** Running a 30B-class MoE model like `Qwen3-Coder-30B-A3B-Instruct` in BF16 across `TP=4` uses roughly 60 GB for weights, leaving ~230+ GB for KV cache—enough to serve parallel agent worktrees at 64k–128k context with low time-to-first-token.
+- **No FP8 compute:** Ampere (`sm_80`) has no FP8 W8A8 support in vLLM. Some FP8 checkpoints can still run with weight-only kernels (Marlin), so test yours. The DeepSeek-V4-Flash recipe does not list A100.
+- **High-concurrency sweet spot:** Running a 30B-class MoE model like `Qwen3-Coder-30B-A3B-Instruct` in BF16 across `TP=4` uses roughly 60 GB for weights, leaving roughly 220 GB for KV cache. That should allow several parallel worktrees; the template caps context at 65,536, so raise `MAX_MODEL_LEN` only after measuring.
 - **Larger models on 4x A100:** Models like `Qwen3-Coder-480B-A35B-Instruct` (~960 GB BF16, ~480 GB FP8) still exceed 320 GB even at FP8 and need 8x 80GB GPUs or aggressive 4-bit quantization with tight KV-cache headroom.
 - **Council / hybrid routing:** Keep local 4x A100 workers on the high-volume inner loop (editing, test fixing, linting) and route only low-volume design or council reviews to a second model family or external frontier API.
 

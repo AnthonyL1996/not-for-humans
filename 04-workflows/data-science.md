@@ -1,5 +1,7 @@
 # Data science
 
+Last verified: 2026-12-27
+
 Use builder and verifier, with the verifier hunting for silent bugs that still produce plausible-looking metrics:
 
 - train/test and target leakage
@@ -20,7 +22,7 @@ import pandera.pandas as pa
 FeatureSchema = pa.DataFrameSchema({
     "entity_id": pa.Column(int, nullable=False, unique=True),
     "target": pa.Column(float, nullable=False),
-    "feature_x": pa.Column(float, checks=pa.Check(lambda s: s.isna().mean() <= 0.05)),
+    "feature_x": pa.Column(float, nullable=True, checks=pa.Check(lambda s: s.isna().mean() <= 0.05, ignore_na=False)),
 })
 
 def assert_clean_split(train: pd.DataFrame, test: pd.DataFrame, before_join_rows: int) -> None:

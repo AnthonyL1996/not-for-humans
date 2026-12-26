@@ -13,16 +13,21 @@ Last verified: 2026-12-26
 
 Instead of adding a paragraph to `AGENTS.md` telling agents not to import the DB client in UI code, enforce it mechanically with an actionable message:
 
+This is the `.eslintrc.json` format; with flat config, put the same `files` and `rules` in `eslint.config.js`.
+
 ```json
 {
-  "rules": {
-    "no-restricted-imports": ["error", {
-      "paths": [{
-        "name": "@/db/client",
-        "message": "Do not import db/client in routes or UI. Call a typed repository helper in src/data/ instead."
+  "overrides": [{
+    "files": ["src/routes/**", "src/ui/**"],
+    "rules": {
+      "no-restricted-imports": ["error", {
+        "patterns": [{
+          "group": ["**/db/client"],
+          "message": "Do not import db/client in routes or UI. Call a typed repository helper in src/data/ instead."
+        }]
       }]
-    }]
-  }
+    }
+  }]
 }
 ```
 

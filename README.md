@@ -8,17 +8,17 @@ Last verified: 2026-12-26. Versions, licences, and model sizes go stale fast; ch
 
 ---
 
-## 1. The Three-Layer Stack
+## 1. The stack
 
 Fix the lower layer before scaling the one above it. Parallel agents on a flaky machine or a weak verifier don't ship faster—they just manufacture unchecked slop at 5× speed.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/three-layers-dark.svg">
-  <img alt="The Three-Layer Agentic Stack: Compute and State, Boring Linux Substrate, Deterministic Inner Loop Verification, and Outer Loop Orchestration" src="assets/diagrams/three-layers-light.svg" width="100%">
+  <img alt="The agentic stack: Compute and State, Boring Linux Substrate, Deterministic Inner Loop Verification, and Outer Loop Orchestration" src="assets/diagrams/three-layers-light.svg" width="100%">
 </picture>
 
 - **Layer 1 (Substrate):** Plain Ubuntu + Bash inside a disposable VM or microVM sandbox. Keep secrets outside the sandbox (injected by an egress proxy), use copy-on-write worktrees, and give every parallel worker its own database branch.
-- **Layer 2 (Inner Loop — Focal):** Make *one* agent reliable before running five. Push every recurring mistake down into deterministic checks (strict types, steering lints, contracts, fuzzers) rather than longer `AGENTS.md` prose.
+- **Layer 2 (Inner Loop — Focal):** Make *one* agent reliable before running five. Turn every recurring mistake into deterministic checks (strict types, steering lints, contracts, fuzzers) rather than longer `AGENTS.md` prose.
 - **Layer 3 (Outer Loop):** Add multi-agent coordination only when a task cleanly decomposes. Measure accepted changes per unit of cost, not raw PR volume.
 
 ---
@@ -49,7 +49,7 @@ Multi-agent setups carry a steep coordination tax: [Anthropic](https://www.anthr
 
 ## 4. Self-Hosted Inference: Engine & Hardware Reality
 
-Parallel agents choke on single-stream serving engines. In [one H100 benchmark](https://winder.ai/vllm-vs-ollama-vs-sglang-llm-inference-comparison/) on a 27B model at 10 concurrent requests, aggregate output throughput differed by ~19× across serving engine and quantization choices:
+Serving engines differ widely under parallel load. In [one H100 benchmark](https://winder.ai/vllm-vs-ollama-vs-sglang-llm-inference-comparison/) on a 27B model at 10 concurrent requests, aggregate output throughput differed by ~19× between the best and worst setup. Engine and quantization both differed, Ollama served this model one request at a time, and results vary by model:
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/inference-throughput-dark.svg">
@@ -61,7 +61,7 @@ Match your model and precision to your GPUs (full details in [self-hosting guide
 | Tier | Hardware | Precision | Sweet Spot |
 |---|---|---|---|
 | **Consumer** | 1–2× 24–48 GB GPUs | 4-bit (AWQ/GPTQ/GGUF) | 1–2 workers, 32k–64k ctx (`Qwen3-Coder-30B-A3B`) |
-| **Mid-tier server** | **4× A100 80GB** (320 GB, Ampere) | **BF16** or **4-bit W4A16** (no native FP8) | High-concurrency 30B BF16 (~230+ GB KV cache), 70B BF16, or 4-bit 120B–250B+ MoE |
+| **Mid-tier server** | **4× A100 80GB** (320 GB, Ampere) | **BF16** or **4-bit W4A16** (no FP8 compute) | 30B BF16 with roughly 220 GB for KV cache (estimate), 70B BF16, or 4-bit 120B–250B+ MoE |
 | **Datacenter** | Hopper/Blackwell (H100/H200/GB200) | Native FP8 | DeepSeek-V4-Flash (~200 GB min) / V4.1-Flash (~614 GB est.) |
 
 ---
@@ -83,7 +83,7 @@ Match your model and precision to your GPUs (full details in [self-hosting guide
 
 ## Getting Started
 
-1. **Preserve history:** Keep agent transcripts for at least 6 months ([audit prompt 1](prompts/maintenance-audits.md)).
+1. **Preserve history:** Keep agent transcripts for at least 6 months ([audit prompt 1](prompts/maintenance-audits.md)). They can hold secrets and customer data, so restrict access, scrub them and check your retention duties.
 2. **Build your own eval:** Turn recurring agent failures into a deterministic eval ([audit prompt 5](prompts/maintenance-audits.md)).
 3. **Baseline before migrating:** Run that eval on your current model before switching to a local stack.
 4. **Isolate the substrate:** Stand up a disposable dev VM and add per-worktree DB branching ([Neon](templates/neon-branch-hook.sh) or [local Postgres](templates/postgres-worktree-hook.sh)).
@@ -93,7 +93,7 @@ Match your model and precision to your GPUs (full details in [self-hosting guide
 
 ## Licence
 
-- **Documentation, prose, and diagrams:** [MIT + NO CLAUDE (MITNC-1.0)](LICENSE), from [the-shop/mitnc](https://github.com/the-shop/mitnc). MIT-style terms for everyone except Anthropic; source-available, not OSI open source. Diagrams follow the [diagram-design](https://github.com/cathrynlavery/diagram-design) editorial system.
-- **Templates (`templates/`):** [MIT License](templates/LICENSE), so scripts and compose files can be copied into any repository without downstream licence friction.
+- **Everything outside `templates/`** (pages, code snippets inside them, `prompts/`, diagrams): [MIT + NO CLAUDE (MITNC-1.0)](LICENSE). Anthropic, its affiliates and anyone acting for them get no rights. Everyone else gets MIT-style rights, must keep the notice and Section 2 on copies and derivatives, and may not knowingly pass the work to an excluded party. Using it with your own tools, including Claude, for your own purposes is allowed (Section 2(c)). Source-available, not OSI open source.
+- **`templates/`:** [MIT](templates/LICENSE).
 
-Neither licence covers the third-party works linked from this repository.
+The text is [version 1.0 from the-shop/mitnc](https://github.com/the-shop/mitnc/blob/v1.1/versions/MITNC-1.0/LICENSE); upstream has since moved to 1.1, and this repository stays on 1.0. Diagrams follow the [diagram-design](https://github.com/cathrynlavery/diagram-design) editorial system. Neither licence covers the third-party works linked from this repository.
