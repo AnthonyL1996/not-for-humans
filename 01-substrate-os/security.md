@@ -9,8 +9,9 @@ An agent with access to private data, exposure to untrusted content and a way to
 ## Baseline
 
 - Default-deny outbound traffic per sandbox. Allow the package mirror and the model endpoint.
-- Keep secrets outside the sandbox and inject them at a proxy.
+- Keep secrets outside the sandbox and inject them at a proxy (e.g., CubeEgress or an external manager such as [Infisical](https://github.com/Infisical/infisical), MIT core with `ee/` under enterprise terms).
 - Use short-lived, narrowly scoped tokens. No personal accounts and no production database URL.
+- Isolate autonomous runs in a dedicated runtime (microVMs, disposable VMs, or a private agent runtime such as [OpenShell](https://github.com/ai-openshell/openshell), Apache-2.0).
 - Mount graders and protected tests read-only.
 - Treat issues, web pages, dependency READMEs and tool output as data.
 - Do not give the agent the host's Docker socket. Some orchestrators mount it by default.

@@ -25,14 +25,15 @@ Match the model and precision to your GPUs before planning worker counts.
 - **Prefix caching (`--enable-prefix-caching`):** Essential for coding agents that resend the same system prompt, `AGENTS.md`, and repo files every turn ([vLLM APC docs](https://docs.vllm.ai/en/latest/features/automatic_prefix_caching/)).
 - **Chunked prefill (`--enable-chunked-prefill`):** Prevents one agent ingesting a large file from stalling short tool calls from other workers.
 - **Tool-call parser verification:** Always run a smoke test of tool calling (`--enable-auto-tool-choice` + model-specific `--tool-call-parser`) on your exact engine version before running multi-step loops.
-- **Single-stream fallback:** `llama.cpp` is competitive for one stream and CPU/GPU offload, but verify tool-call reliability for your chosen GGUF.
+- **Single-stream & MoE offload:** `llama.cpp` is competitive for one stream; [colibri](https://github.com/JustVugg/colibri) (`Apache-2.0`) and [ktransformers](https://github.com/kvcache-ai/ktransformers) (`Apache-2.0`) stream large MoE experts across GPU, RAM, and NVMe when weights exceed VRAM.
+- **Consumer recipes & benchmarking:** [club-3090](https://github.com/noonghunna/club-3090) (`Apache-2.0`) collects RTX 3090/4090/5090 serving recipes; [vllm-benchmark-suite](https://github.com/notaDestroyer/vllm-benchmark-suite) (`MIT`) measures vLLM throughput with GPU telemetry before you pick worker caps.
 
 Templates: [4x A100 80GB compose](../templates/docker-compose.vllm-4xa100.yml) | [Hopper/Blackwell DeepSeek compose](../templates/docker-compose.vllm-agent.yml).
 
 ## Database branch per worktree
 
 - **Neon Cloud:** [Neon](https://neon.com/guides/git-worktrees-neon-branching) can create a branch from a `post-checkout` hook so each worker runs migrations in isolation ([Neon hook template](../templates/neon-branch-hook.sh)). The hook defaults to `--schema-only`, which counts against the plan's root-branch allowance—delete branches when removing worktrees.
-- **Fully local Postgres:** Neon's [local control plane](https://github.com/neondatabase/neon/blob/main/control_plane/README.md) is documented as unsuitable for production. For a zero-cloud stack, clone a local Postgres template database per worktree with `createdb -T` ([local Postgres hook template](../templates/postgres-worktree-hook.sh)).
+- **Fully local Postgres:** Neon's [local control plane](https://github.com/neondatabase/neon/blob/main/control_plane/README.md) is documented as unsuitable for production. For a zero-cloud stack, clone a local Postgres template database per worktree with `createdb -T` ([local Postgres hook template](../templates/postgres-worktree-hook.sh)), or use [PGlite](https://github.com/electric-sql/pglite) (`Apache-2.0`) for embeddable in-process Postgres in unit tests.
 
 ## Moving from a cloud agent service
 

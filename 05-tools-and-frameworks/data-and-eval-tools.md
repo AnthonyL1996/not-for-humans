@@ -9,5 +9,11 @@ Last verified: 2026-12-26
 | [future-agi](https://github.com/future-agi/future-agi) | Self-hostable tracing, evals, simulations, guardrails. Self-hosted telemetry is on by default and includes staff email addresses; [opt out](https://github.com/future-agi/future-agi#telemetry) | Apache-2.0 core; `ee/` is enterprise-licensed |
 | [browser-use](https://github.com/browser-use/browser-use) | Lets a model drive a browser | MIT |
 | [Bombadil](https://github.com/antithesishq/bombadil) | Property-based testing of web and terminal UIs | MIT |
+| [SkillEvaluator](https://github.com/NVIDIA/SkillEvaluator) | Multi-tier evaluation of agent skills and plugins with quality gates and security scanning | Apache-2.0 |
+| [SkillOpt](https://github.com/microsoft/SkillOpt) | Trajectory-driven text-space optimizer for reusable agent skills | MIT |
+| [skill-distill](https://github.com/sybil-solutions/skill-distill) | Distills a successful frontier-agent session into a skill an open-weight model can follow | MIT |
+| [DSPy](https://github.com/stanfordnlp/dspy) | Programmatic prompt and judge optimization against deterministic metrics | MIT |
+| [OpenResearch](https://github.com/alphaXiv/OpenResearch) | Research-agent workflows built on top of coding agents | MIT |
+| [agentsview](https://github.com/kenn-io/agentsview) | Local-first session search, analytics, and token statistics across coding agents | MIT |
 
 Whatever you pick, log tokens, cost, tool errors and outcome per run.
