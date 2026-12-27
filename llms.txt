@@ -15,6 +15,7 @@ Licence: LicenseRef-MITNC-1.0 (see LICENSE); templates/ is MIT. No rights are gr
 - [Inverted pyramid of trust](02-inner-loop-verification/inverted-pyramid-of-trust.md): where to put corrections, most to least reliable
 - [Verification artifacts](02-inner-loop-verification/verification-artifacts.md): proof a run should leave behind
 - [Domain guardrails](02-inner-loop-verification/domain-guardrails.md): mechanical checks per domain
+- [Stack guardrails and fast CI](02-inner-loop-verification/stack-guardrails.md): JVM/Spring Boot, JS/React, and IaC/Dagger inner-loop checks
 - [Context management](02-inner-loop-verification/context-management.md): keeping agent context small
 
 ## Outer loop

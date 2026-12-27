@@ -33,4 +33,4 @@ This is the `.eslintrc.json` format; with flat config, put the same `files` and 
 
 ## Pre-merge check
 
-Flag any PR where the agent modified test assertions, linter configs, or CI workflows—those diffs require explicit human sign-off.
+Flag any PR where the agent modified test assertions, linter configs, or CI workflows—those diffs require explicit human sign-off. For concrete JVM/Kotlin/Spring Boot (`ArchUnit`, `Konsist`, `Testcontainers`), JS/TS/React (`Oxlint`, `Knip`, `Playwright`), and IaC/fast-CI (`OpenTofu`, `Conftest`, `Dagger`) gates, see [stack guardrails](../02-inner-loop-verification/stack-guardrails.md).
