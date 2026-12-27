@@ -42,4 +42,4 @@ WORKTREE_DB_BIN=/path/to/worktree-db python3 evidence/isolation/bench/run.py 20 
 python3 scripts/isolation_summary.py new.csv
 ```
 
-Two things differ from the counted run: `run.py` now takes `worktree-db` from outside, and `template.sql` was reconstructed afterwards, because the original statement was not recorded.
+Two things differ from the counted run: `run.py` now takes `worktree-db` from outside, and `template.sql`, the statement used for the counted run, was added to the repository afterwards.

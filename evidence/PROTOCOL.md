@@ -24,6 +24,7 @@ Status: ready for a pilot, not pre-registered, no agent runs yet. Last verified:
 - A **hidden verify command** fails before the real fix and passes after it, three times in a row. It includes the existing tests.
 - The agent gets a copy without later Git history. It has no web tools, and its network reaches only the model and a package mirror: the fix may be online.
 - **Own and public repositories are reported apart.** The model may have memorised public fixes. Prefer public changes made after its training cutoff, and record both dates.
+- **Public candidates, tried on 2026-12-27** with changes merged since 2026-11-01. A change is usable if its own tests fail before the fix and pass after it: sqlglot 10 of 10, pytest 9 of 10, hono 7 of 10. sqlglot has its own `CLAUDE.md` and `AGENTS.md`: remove them in every setup.
 - Mix both if possible. Do not swap tasks after seeing results.
 
 Use existing tools first. [SelfBench](https://github.com/mupt-ai/self-bench) (MIT) turns merged pull requests into tasks and checks that tests fail before and pass after. It is a web app that works on your code with your model keys, so decide first whether private code may go there. It writes tasks for [Harbor](https://github.com/harbor-framework/harbor) (Apache-2.0), which runs Claude Code. We have not run either. The pilot must show that Harbor hides `tests/` and `solution/` from the agent and passes our hook and `CLAUDE.md` through.
