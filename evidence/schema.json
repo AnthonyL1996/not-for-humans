@@ -18,7 +18,7 @@
     "tokens": {"type": "integer", "minimum": 0, "description": "All sessions and subagents of the run: input, output, cache writes and cache reads. From modelUsage, not usage."},
     "tokens_cached": {"type": "integer", "minimum": 0, "description": "The part of tokens that was read from a prompt cache."},
     "cost_usd": {"type": "number", "minimum": 0, "description": "Claude Code's own estimate, total_cost_usd, summed over the sessions of the run."},
-    "budget_usd": {"type": "number", "minimum": 0.01, "description": "Cap for the whole run, equal in all setups. Only a budget_exhausted run may be above it, by the call in flight."},
+    "budget_usd": {"type": "number", "minimum": 0.01, "description": "Cap for the whole run, equal in all setups. Only a budget_exhausted or infra_error run may be above it, by the call in flight."},
     "wall_seconds": {"type": "number", "minimum": 0},
     "would_merge": {"type": ["boolean", "null"], "description": "Blind human verdict. Empty for runs outside the pre-registered review sample."},
     "review_minutes": {"type": ["number", "null"], "minimum": 0, "description": "Human time, measured with a timer. Empty if not reviewed."},

@@ -73,7 +73,7 @@ def load(path):
                 raise BadData(f"line {line}: {e}") from None
             if row["passed"] != (row["status"] == "completed" and row["verify_exit"] == 0):
                 raise BadData(f"line {line}: passed must mean status completed and verify_exit 0, no more and no less")
-            if row["cost_usd"] > row["budget_usd"] and row["status"] != "budget_exhausted":
+            if row["cost_usd"] > row["budget_usd"] and row["status"] not in ("budget_exhausted", "infra_error"):
                 raise BadData(f"line {line}: cost {row['cost_usd']} is over the budget, but status is {row['status']}")
             if row["tokens_cached"] > row["tokens"]:
                 raise BadData(f"line {line}: tokens_cached is more than tokens")

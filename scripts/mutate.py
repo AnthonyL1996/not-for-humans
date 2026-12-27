@@ -153,7 +153,7 @@ BREAKS = {
         'scripts/summarise.py', 'if row["passed"] != (', 'if False and (',
         TEST + ["tests/test_summarise.py"], "passed must mean"),
     'plan spends the reserve': (
-        'scripts/power.py', 'BUDGET - RESERVE - spent', 'BUDGET - spent',
+        'scripts/power.py', 'budget - RESERVE - spent', 'budget - spent',
         TEST + ["tests/test_evidence.py"], "test_plan"),
     'plan claims a test with few tasks': (
         'scripts/power.py', '"test" if n >= ENOUGH', '"test" if n >= 0',

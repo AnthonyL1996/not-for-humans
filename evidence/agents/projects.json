@@ -1,0 +1,41 @@
+{
+  "sqlglot": {
+    "repo": "https://github.com/tobymao/sqlglot", "origin": "public", "set": "main",
+    "source": "\\.py$", "tests": "^tests/", "test_files": "^tests/.*test_[^/]*\\.py$",
+    "config": "(^|/)(conftest\\.py|pyproject\\.toml|setup\\.cfg|setup\\.py|pytest\\.ini|tox\\.ini)$",
+    "setup": ["python3 -m venv /opt/env", "SETUPTOOLS_SCM_PRETEND_VERSION=99.0.0 /opt/env/bin/pip install -q -e . pytest pandas duckdb python-dateutil pytz numpy ruff==0.15.6"],
+    "verify": "python -m pytest -q -p no:cacheprovider",
+    "checks": ["python -m ruff check sqlglot", "python -m pytest -q -p no:cacheprovider tests --ignore=tests/test_sqlglotc.py"],
+    "files": {"sqlglot/_version.py": "__version__ = version = '99.0.0'\n__version_tuple__ = version_tuple = (99, 0, 0)\n"},
+    "links": {}
+  },
+  "pytest": {
+    "repo": "https://github.com/pytest-dev/pytest", "origin": "public", "set": "main",
+    "source": "^src/.*\\.py$", "tests": "^testing/", "test_files": "^testing/.*\\.py$",
+    "config": "(^|/)(pyproject\\.toml|tox\\.ini)$",
+    "setup": ["python3 -m venv /opt/env", "SETUPTOOLS_SCM_PRETEND_VERSION=99.0.0 /opt/env/bin/pip install -q -e '.[dev]' setuptools ruff"],
+    "verify": "python -m pytest -q -p no:cacheprovider",
+    "checks": ["python -m ruff check src", "python -m pytest -q -p no:cacheprovider testing"],
+    "files": {"src/_pytest/_version.py": "__version__ = version = '99.0.0'\n__version_tuple__ = version_tuple = (99, 0, 0)\n"},
+    "links": {}
+  },
+  "hono": {
+    "repo": "https://github.com/honojs/hono", "origin": "public", "set": "main",
+    "source": "^src/.*\\.tsx?$", "tests": "\\.test\\.tsx?$|^runtime-tests/", "test_files": "^src/.*\\.test\\.tsx?$",
+    "config": "(^|/)(package\\.json|tsconfig[^/]*\\.json|vite(st)?\\.config\\.ts)$",
+    "setup": ["npm install -g --silent pnpm@12.6.0", "pnpm install --frozen-lockfile", "mkdir -p /opt/env && mv node_modules /opt/env/node_modules"],
+    "verify": "npx vp test --run --project main",
+    "checks": ["npx tsc -p tsconfig.spec.json", "npx vp test --run --project main --exclude 'build/**'"],
+    "files": {},
+    "links": {"node_modules": "/opt/env/node_modules"}
+  },
+  "sc4mp-client": {
+    "repo": "https://github.com/AnthonyL1996/sc4mp-client", "origin": "own", "set": "extra",
+    "source": "\\.py$", "tests": "^tests/", "test_files": "^tests/test_[^/]*\\.py$",
+    "config": "(^|/)(conftest\\.py|pyproject\\.toml|setup\\.cfg|pytest\\.ini)$",
+    "apt": "python3-tk", "setup": ["python3 -m venv /opt/env"],
+    "verify": "python -m unittest",
+    "checks": ["python -m compileall -q core sc4mpclient.py", "python -m unittest discover tests"],
+    "files": {}, "links": {}
+  }
+}

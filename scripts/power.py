@@ -23,9 +23,9 @@ BUDGET, RESERVE, MARGIN, REPEATS, MAX_REPEATS, ENOUGH = 200, 20, 1.25, 2, 5, 20
 ALL, FEWER = ("baseline", "checks", "prompt", "verifier"), ("checks", "prompt")
 
 
-def plan(costs, spent, tasks):
-    """The formula of PROTOCOL.md section 5."""
-    money = BUDGET - RESERVE - spent
+def plan(costs, spent, tasks, budget=BUDGET):
+    """The formula of PROTOCOL.md section 5. RESERVE pays for repeated faults."""
+    money = budget - RESERVE - spent
     for setups in (ALL, FEWER):
         block = MARGIN * sum(costs[s] for s in setups)  # one task, one repeat, each setup
         n = min(tasks, max(0, math.floor(money / (REPEATS * block))))
@@ -73,7 +73,9 @@ def main():
     if not a.table:
         if not a.costs or a.tasks is None:
             ap.error("give --costs and --tasks, or --table")
-        costs = dict(zip(ALL, map(float, a.costs.split(",")), strict=True))
+        costs = dict(zip(ALL, map(float, a.costs.split(","))))
+        if len(costs) != len(ALL):
+            ap.error("--costs needs four numbers")
         p = plan(costs, a.spent, a.tasks)
         print(f"Setups: {', '.join(p['setups'])}. {p['tasks']} tasks x {p['repeats']} repeats = {p['runs']} runs, "
               f"about USD {p['expected_usd']:.0f}. Claim: {p['claim']}.\n")
