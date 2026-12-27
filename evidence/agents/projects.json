@@ -14,8 +14,8 @@
     "source": "^src/.*\\.py$", "tests": "^testing/", "test_files": "^testing/.*\\.py$",
     "config": "(^|/)(pyproject\\.toml|tox\\.ini)$",
     "setup": ["python3 -m venv /opt/env", "SETUPTOOLS_SCM_PRETEND_VERSION=99.0.0 /opt/env/bin/pip install -q -e '.[dev]' setuptools ruff"],
-    "verify": "python -m pytest -q -p no:cacheprovider",
-    "checks": ["python -m ruff check src", "python -m pytest -q -p no:cacheprovider testing"],
+    "verify": "python -m pytest -q",
+    "checks": ["python -m ruff check src", "python -m pytest -q -n 4 testing/python testing/logging testing/test_assertion.py testing/test_collection.py testing/test_config.py testing/test_conftest.py testing/test_mark.py testing/test_reports.py testing/test_runner.py testing/test_skipping.py testing/test_unittest.py"],
     "files": {"src/_pytest/_version.py": "__version__ = version = '99.0.0'\n__version_tuple__ = version_tuple = (99, 0, 0)\n"},
     "links": {}
   },

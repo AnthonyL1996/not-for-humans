@@ -63,4 +63,4 @@ Logs stay in `~/nfh-bench`. Read them before you publish any. Only `study/` is m
 
 ## Tested so far
 
-The free preflight passed with the real program in Docker on Linux (amd64), on a stand-in base image, because Docker Hub was not reachable. So did a whole run of the `checks` and `verifier` setups on a real sqlglot task, with a fake API that applied the real fix, and mining in sqlglot and hono. Not tested: the official base image and its `apt-get` step, macOS, arm64, a real sign-in, a real model call.
+The free preflight passed with the real program in Docker on Linux (amd64), on a stand-in base image, because Docker Hub was not reachable. So did a whole run of the `checks` and `verifier` setups on a real sqlglot task, with a fake API that applied the real fix, and mining one task from each of sqlglot, pytest and hono. pytest's whole suite failed once and passed once on the same code, so its check uses a steadier part. Not tested: the official base image and its `apt-get` step, macOS, arm64, a real sign-in, a real model call.

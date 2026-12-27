@@ -31,6 +31,13 @@ def candidates(store, project, since, until):
                    "sources": sources, "test_files": run}
 
 
+def why(text):
+    """The lines that name a failure, else the end of the output."""
+    text = re.sub(r"\x1b\[[0-9;]*m", "", text)
+    lines = [line.strip()[:160] for line in text.splitlines() if re.search(r"\bFAIL(ED|URE)?\b|^ERROR|error TS|SyntaxError", line)]
+    return " / ".join(lines[:4]) or text.strip()[-200:]
+
+
 def validate(sandbox, store, name, project, found, work):
     """None if the task is usable, else the reason. Every state is built from scratch."""
     fix_tree = store.read(found["fix"])
@@ -46,7 +53,7 @@ def validate(sandbox, store, name, project, found, work):
             tree = pathlib.Path(tmp) / "tree"
             trees.checkout(store, project, files, tree)
             code, out, err, late = sandbox.run(name, ["sh", "-c", command], tree, 1500)
-            return (124 if late else code), (out + err)[-600:]
+            return (124 if late else code), why(out + err)
 
     verify = verify_command(project, found)
     for attempt in (1, 2):
@@ -55,12 +62,12 @@ def validate(sandbox, store, name, project, found, work):
             return f"its tests do not fail before the change (exit {code}, try {attempt})"
         code, tail = outcome(trees.graded_tree(store, project, fix_tree, found["fix"]), verify)
         if code:
-            return f"its tests do not pass after the change (exit {code}, try {attempt}): {tail[-200:]}"
+            return f"its tests do not pass after the change (exit {code}, try {attempt}): {tail}"
     for label, files in (("the starting commit", start), ("the real fix", solved)):
         for check in project["checks"]:
             code, tail = outcome(files, check)
             if code:
-                return f"check fails on {label} (exit {code}): {check}: {tail[-200:]}"
+                return f"check fails on {label} (exit {code}): {check}: {tail}"
     return None
 
 
