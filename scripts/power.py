@@ -29,7 +29,7 @@ def plan(costs, spent, tasks, budget=BUDGET):
     for setups in (ALL, FEWER):
         block = MARGIN * sum(costs[s] for s in setups)  # one task, one repeat, each setup
         n = min(tasks, max(0, math.floor(money / (REPEATS * block))))
-        if n >= ENOUGH:
+        if n >= ENOUGH or n == tasks:  # fewer setups help only when money is the limit, not tasks
             break
     repeats = min(MAX_REPEATS, math.floor(money / (n * block))) if n else 0
     return {"setups": setups, "tasks": n, "repeats": repeats, "runs": n * repeats * len(setups),

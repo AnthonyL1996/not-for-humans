@@ -88,6 +88,7 @@ def test_readme_counts_are_true():
     ((0.5, 0.5, 0.5, 0.5), 20, (4, 20, 3, "test")),   # tasks run out: 160 / (20 * 2.5)
     ((1, 1, 1, 1), 100, (2, 32, 2, "test")),          # 16 tasks with four setups, so two setups
     ((2, 2, 2, 2), 100, (2, 16, 2, "description only")),
+    ((0.5, 0.5, 0.5, 0.5), 6, (4, 6, 5, "description only")),  # tasks are the limit: keep all setups
     ((0.1, 0.1, 0.1, 0.1), 25, (4, 25, 5, "test")),   # at most 5 repeats
     ((100, 100, 100, 100), 100, (2, 0, 0, "description only")),
 ])

@@ -39,12 +39,7 @@ def validate(sandbox, store, name, project, found, work):
         return "its test files no longer exist after the change"
     found["test_files"] = run
     start = trees.start_tree(store, project, found["base"])
-    source, tests = re.compile(project["source"]), re.compile(project["tests"])
-    solved = dict(start)  # the real fix with the old tests: what the visible checks will see
-    for path in found["sources"]:
-        solved.pop(path, None)
-        if path in fix_tree and source.search(path) and not tests.search(path):
-            trees.put(solved, path, fix_tree[path])
+    solved = trees.start_tree(store, project, found["fix"])  # the real fix with its own tests
 
     def outcome(files, command):
         with tempfile.TemporaryDirectory(dir=work) as tmp:
