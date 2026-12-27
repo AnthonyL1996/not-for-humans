@@ -25,7 +25,7 @@
     "config": "(^|/)(package\\.json|tsconfig[^/]*\\.json|vite(st)?\\.config\\.ts)$",
     "setup": ["npm install -g --silent pnpm@12.6.0", "pnpm install --frozen-lockfile", "mkdir -p /opt/env && mv node_modules /opt/env/node_modules"],
     "verify": "npx vp test --run --project main",
-    "checks": ["npx tsc -p tsconfig.spec.json", "npx vp test --run --project main --exclude 'build/**'"],
+    "checks": ["npx tsc -p tsconfig.spec.json", "npx vp test --run --project main src/"],
     "files": {},
     "links": {"node_modules": "/opt/env/node_modules"}
   },

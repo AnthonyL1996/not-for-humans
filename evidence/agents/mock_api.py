@@ -3,7 +3,7 @@
   python3 mock_api.py PORT TOKENS_PER_CALL STEPS_JSON REQUEST_LOG
 
 Each request gets the next step; the last one repeats. Steps: {"text": ...},
-{"bash": ...} or {"status": 429, "message": ...}.
+{"bash": ...}, {"tool": NAME, "input": {...}} or {"status": 429, "message": ...}.
 """
 import http.server
 import json
@@ -42,9 +42,10 @@ class Api(http.server.BaseHTTPRequestHandler):
             error = {"type": "error", "error": {"type": "api_error", "message": step["message"]}}
             return self.reply(step["status"], "application/json", json.dumps(error).encode())
         if "bash" in step:
-            block = {"type": "tool_use", "id": f"toolu_{count}", "name": "Bash", "input": {}}
-            delta = {"type": "input_json_delta",
-                     "partial_json": json.dumps({"command": step["bash"], "description": "test"})}
+            step = {"tool": "Bash", "input": {"command": step["bash"], "description": "test"}}
+        if "tool" in step:
+            block = {"type": "tool_use", "id": f"toolu_{count}", "name": step["tool"], "input": {}}
+            delta = {"type": "input_json_delta", "partial_json": json.dumps(step["input"])}
             reason = "tool_use"
         else:
             block, reason = {"type": "text", "text": ""}, "end_turn"

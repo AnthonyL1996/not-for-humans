@@ -422,7 +422,7 @@ def cmd_summarise(b, a):
 
 
 # --- preflight ---------------------------------------------------------------------------
-def probe(b, name, steps, checks, usd, setup="checks", tokens=1000, secret=None, prompt="test"):
+def probe(b, name, steps, checks, usd, setup="checks", tokens=1000, secret=None, prompt="test", schema=None):
     """The real Claude Code in the real sandbox, but against the fake API on its own loopback."""
     with tempfile.TemporaryDirectory(dir=b.work) as tmp:
         tmp = pathlib.Path(tmp)
@@ -434,7 +434,7 @@ def probe(b, name, steps, checks, usd, setup="checks", tokens=1000, secret=None,
         s = b.sandbox
         s_bench, s_home, s_work = (getattr(s, k, v) for k, v in (("bench", bench), ("home", home), ("work", tree)))
         agent.write_bench(bench, setup, checks, s_bench, s_work, s_home)
-        args = agent.arguments(b.config, usd, s_bench)
+        args = agent.arguments(b.config, usd, s_bench, schema=schema)
         env = dict(agent.QUIET, CLAUDE_CONFIG_DIR=f"{s_home}/.claude")
         if steps is None:
             command = args
@@ -512,6 +512,10 @@ def cmd_preflight(b, a):
     check("the spending cap stops a run", agent.classify(result, False)[0] == "budget_exhausted")
     result, *_ = probe(b, name, [{"status": 429, "message": "You've hit your session limit"}], [], 1, setup="baseline")
     check("a usage limit is a fault, not a failed run", agent.classify(result, False) == ("infra_error", True))
+    opinion = {"approved": False, "problems": "x"}
+    result, *_ = probe(b, name, [{"tool": "StructuredOutput", "input": opinion}, {"text": "done"}], [], 1,
+                       setup="baseline", schema=agent.VERDICT)
+    check("the verifier's verdict can be read", (result or {}).get("structured_output") == opinion)
     print(f"{'ok  ' if os.environ.get(b.secret) else 'todo'} {b.secret} is {'' if os.environ.get(b.secret) else 'not '}set"
           " (needed for --live, pilot and run)")
     if failed:

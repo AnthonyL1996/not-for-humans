@@ -185,11 +185,13 @@ def test_agent_sees_no_hidden_test_history_remote_or_upstream_rules(lab):
         if call["kind"] != "builder":
             continue
         assert call["commits"] == "1" and call["remotes"] == ""
-        assert "tests/test_base.py" in call["files"] and "tests/test_f1.py" not in call["files"]
+        _, name, short = pathlib.Path(call["cwd"]).parent.name.split("-")[:3]
+        task = json.loads((x.tmp / f"work/tasks/{name}-{short}/task.json").read_text())
+        hidden = task["test_files"][0]
+        assert "tests/test_base.py" in call["files"] and hidden not in call["files"]
         assert "UPSTREAM" not in call["claude_md"]
-        store = trees.Store(x.tmp / "work/repos" / f"{pathlib.Path(call['cwd']).parent.name.split('-')[1]}.git")
-        fixed = store.read("HEAD")
-        assert fixed["tests/test_f1.py"][1] not in call["objects"], "the hidden test is in the agent's Git objects"
+        fixed = trees.Store(x.tmp / f"work/repos/{name}.git").read(task["fix"])
+        assert fixed[hidden][1] not in call["objects"], "the hidden test is in the agent's Git objects"
         assert fixed["calc.py"][1] not in call["objects"], "the real fix is in the agent's Git objects"
 
 
@@ -337,7 +339,7 @@ def test_secrets_do_not_reach_the_logs(lab):
 def test_agent_cannot_pass_by_editing_tests(lab):
     x = lab()
     x.plan({"shell": "rm -r tests; mkdir tests; echo 'import unittest' > tests/test_f0.py; "
-                     "printf 'import os\\nos._exit(0)\\n' > tests/conftest.py"})
+                     "printf 'import os\\nos._exit(0)\\n' > tests/__init__.py"})
     assert x.go("pilot") == 0 and x.go("grade") == 0
     assert all(r["verify_exit"] != 0 for r in x.records())
     assert "test or settings files" in x.records()[0]["notes"]
