@@ -2,7 +2,7 @@
 
 Last verified: 2026-12-27
 
-Pick one tool per concern that you already have a problem with. The tables are a menu, not a list to install.
+Pick one tool per concern that you already have a problem with. The tables are a menu, not a list to install. Notes come from each project's own pages; licences and versions change, so check the linked project before you adopt a tool.
 
 | Rule | Basis | Does not apply when |
 |---|---|---|
@@ -15,8 +15,8 @@ Pick one tool per concern that you already have a problem with. The tables are a
 | Concern | Tools | Licence | Notes |
 |---|---|---|---|
 | Architecture boundaries | [ArchUnit](https://github.com/TNG/ArchUnit), [Konsist](https://github.com/LemonAppDev/konsist), [Spring Modulith](https://github.com/spring-projects/spring-modulith) | Apache-2.0 | JUnit bytecode rules (Java), Kotlin PSI/AST rules, and Spring module/event verification |
-| Static & null safety | [Apache NullAway](https://github.com/apache/nullaway) (fka `uber/NullAway`), [Error Prone](https://github.com/google/error-prone), [Detekt](https://github.com/detekt/detekt) | Apache-2.0 | `<10%` build overhead NPE checks; Detekt 2.0 is still alpha |
-| Deterministic refactors | [OpenRewrite](https://github.com/openrewrite/rewrite) | Apache-2.0 (core/JVM) | LST migrations beat brittle LLM regex; newer non-JVM/enterprise packs are MSAL/MPL |
+| Static & null safety | [Apache NullAway](https://github.com/apache/nullaway) (fka `uber/NullAway`), [Error Prone](https://github.com/google/error-prone), [Detekt](https://github.com/detekt/detekt) | Apache-2.0 | NullAway [reports](https://github.com/apache/nullaway#readme) build overhead usually below 10%; Detekt 2.0 is [still alpha](https://github.com/detekt/detekt#readme) |
+| Deterministic refactors | [OpenRewrite](https://github.com/openrewrite/rewrite) | Apache-2.0 (core/JVM) | Repeatable syntax-tree migrations, which we prefer to model-written regex (opinion); newer non-JVM/enterprise packs are MSAL/MPL |
 | Fast loop & real deps | [mvnd](https://github.com/apache/maven-mvnd), Gradle `--configuration-cache --build-cache`, [Testcontainers](https://github.com/testcontainers/testcontainers-java) + Spring Boot `@ServiceConnection` | Apache-2.0 / MIT | Persistent build daemons, and throwaway Postgres/Kafka/Redis instead of mocks |
 
 The Java example is not run by this repository's CI.
@@ -45,7 +45,7 @@ static final ArchRule domainMustStayPure = noClasses()
 |---|---|---|---|
 | Declarative IaC & lint | [OpenTofu](https://github.com/opentofu/opentofu), [TFLint](https://github.com/terraform-linters/tflint) | MPL-2.0 / MPL-2.0 + BUSL-1.1 | Pipe `tofu show -json tfplan` into policy gates before `apply`; TFLint binaries carry BUSL-1.1 files |
 | Policy & misconfig gates | [Conftest](https://github.com/open-policy-agent/conftest) (OPA Rego), [Trivy](https://github.com/aquasecurity/trivy), [Checkov](https://github.com/bridgecrewio/checkov) | Apache-2.0 | Deterministic checks on plans, K8s manifests, Dockerfiles, and SBOMs |
-| Local = CI & cloud mocks | [Dagger](https://github.com/dagger/dagger) (`v1.0+`), [act](https://github.com/nektos/act), [kind](https://github.com/kubernetes-sigs/kind), [K3s](https://github.com/k3s-io/k3s), [Moto](https://github.com/getmoto/moto) | Apache-2.0 / MIT | BuildKit-cached local CI; **`localstack/localstack` was archived Mar 2026** (proprietary unified image, non-commercial Hobby tier)—use `Moto` or Testcontainers |
+| Local = CI & cloud mocks | [Dagger](https://github.com/dagger/dagger) (`v1.0+`), [act](https://github.com/nektos/act), [kind](https://github.com/kubernetes-sigs/kind), [K3s](https://github.com/k3s-io/k3s), [Moto](https://github.com/getmoto/moto) | Apache-2.0 / MIT | BuildKit-cached local CI; [`localstack/localstack`](https://github.com/localstack/localstack) was archived in March 2026; check the terms of its replacement, or use `Moto` or Testcontainers |
 
 CI runs this policy with [regopy](https://pypi.org/project/regopy/), not with Conftest itself, for false, null, absent, true and deleted.
 
