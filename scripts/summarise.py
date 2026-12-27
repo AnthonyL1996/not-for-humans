@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Summarise a results CSV (evidence/schema.json). Standard library only.
 
-  python3 scripts/summarise.py results.csv [--exclude-task ID ...]
+  python3 scripts/summarise.py results.csv --expect-tasks 20 [--exclude-task ID ...]
 
 The task is the unit. Repeats are averaged within a task and setup, setups are
 compared within a task, and the bootstrap resamples tasks, not runs.
@@ -18,7 +18,7 @@ import sys
 
 SCHEMA = pathlib.Path(__file__).resolve().parent.parent / "evidence/schema.json"
 BASELINE = "one_agent"
-METRICS = ["accepted", "cost_usd", "tokens", "wall_seconds", "rework_rounds", "review_minutes"]
+METRICS = ["accepted", "cost_usd", "tokens", "tokens_uncached", "wall_seconds", "rework_rounds", "review_minutes"]
 
 
 class BadData(Exception):
@@ -47,6 +47,8 @@ def convert(value, name, spec):
         raise BadData(f"{name}: {value!r} is not one of {spec['enum']}")
     if "minimum" in spec and out < spec["minimum"]:
         raise BadData(f"{name}: {value} is below {spec['minimum']}")
+    if "maximum" in spec and out > spec["maximum"]:
+        raise BadData(f"{name}: {value} is above {spec['maximum']}")
     if "pattern" in spec and not re.search(spec["pattern"], out):
         raise BadData(f"{name}: {value!r} does not match {spec['pattern']}")
     return out
@@ -69,6 +71,11 @@ def load(path):
                 raise BadData(f"line {line}: {e}") from None
             if row["accepted"] and (row["status"] != "completed" or row["verify_exit"] != 0):
                 raise BadData(f"line {line}: accepted without a completed run and verify_exit 0")
+            if row["tokens"] > row["token_budget"] and row["status"] != "budget_exhausted":
+                raise BadData(f"line {line}: {row['tokens']} tokens is over the budget, but status is {row['status']}")
+            if row["tokens_cached"] > row["tokens"]:
+                raise BadData(f"line {line}: tokens_cached is more than tokens")
+            row["tokens_uncached"] = row["tokens"] - row["tokens_cached"]
             rows.append(row)
     if not rows:
         raise BadData("no rows")
@@ -76,7 +83,23 @@ def load(path):
         raise BadData("run_id is not unique")
     if len({r["synthetic"] for r in rows}) != 1:
         raise BadData("synthetic and real rows are mixed")
+    check_attempts(rows)
     return rows
+
+
+def check_attempts(rows):
+    """Attempts of a repeat run 1..k, and only a fault outside the setup allows another."""
+    repeats = collections.defaultdict(dict)
+    for r in rows:
+        key = f"{r['task_id']}/{r['setup']} repeat {r['repeat']}"
+        if r["attempt"] in repeats[key]:
+            raise BadData(f"{key}: attempt {r['attempt']} appears twice")
+        repeats[key][r["attempt"]] = r["status"]
+    for key, attempts in repeats.items():
+        if sorted(attempts) != list(range(1, len(attempts) + 1)):
+            raise BadData(f"{key}: attempts {sorted(attempts)} do not count up from 1. Keep every row")
+        if any(attempts[n] != "infra_error" for n in range(1, len(attempts))):
+            raise BadData(f"{key}: run again although an earlier attempt was not an infra_error")
 
 
 def cells(rows, min_repeats):
@@ -87,14 +110,13 @@ def cells(rows, min_repeats):
         cell = out[r["task_id"]][r["setup"]]
         if r["status"] == "infra_error":
             continue
-        if r["repeat"] in cell:
-            raise BadData(f"{r['task_id']}/{r['setup']} repeat {r['repeat']}: two valid rows")
         cell[r["repeat"]] = r
     problems = []
     for task, by_setup in sorted(out.items()):
-        counts = {s: len(c) for s, c in by_setup.items()}
-        if min(counts.values()) < min_repeats or len(set(counts.values())) != 1:
-            problems.append(f"{task}: valid repeats {counts}")
+        repeats = {s: sorted(c) for s, c in by_setup.items()}
+        most = max(min_repeats, *(max(n, default=0) for n in repeats.values()))
+        if any(n != list(range(1, most + 1)) for n in repeats.values()):
+            problems.append(f"{task}: valid repeats {repeats}, expected 1 to {most} in each setup")
         for field in ("token_budget", "base_sha", "model"):
             if len({r[field] for c in by_setup.values() for r in c.values()}) > 1:
                 problems.append(f"{task}: {field} differs between runs")
@@ -131,6 +153,7 @@ def summarise(rows, level=0.975, draws=10_000, seed=1, min_repeats=3):
     setups = list(data[tasks[0]])
     out = {"synthetic": rows[0]["synthetic"], "tasks": len(tasks), "level": level, "seed": seed,
            "runs": sum(len(c) for b in data.values() for c in b.values()),
+           "over_budget": sum(r["tokens"] > r["token_budget"] for t in data.values() for c in t.values() for r in c),
            "infra_errors": sum(r["status"] == "infra_error" for r in rows),
            "setups": {}, "differences": []}
     for s in setups:
@@ -150,12 +173,15 @@ def summarise(rows, level=0.975, draws=10_000, seed=1, min_repeats=3):
     return out
 
 
-def show(result, excluded):
+def show(result, excluded, expected):
     lines = []
     if result["synthetic"]:
         lines += ["**SYNTHETIC DATA. Made up to test this script. Not a result.**", ""]
     lines += [f"{result['tasks']} tasks, {result['runs']} valid runs, {result['infra_errors']} infra errors left out. "
+              f"{result['over_budget']} runs ended over budget. "
               f"{result['level']:.1%} intervals from a bootstrap over tasks, seed {result['seed']}."]
+    if expected is None:
+        lines += ["The number of tasks was not checked (--expect-tasks)."]
     if excluded:
         lines += [f"Excluded by hand: {', '.join(excluded)}."]
     lines += ["", "| Setup | " + " | ".join(METRICS) + " | cost_per_accepted |", "|---" * (len(METRICS) + 2) + "|"]
@@ -176,6 +202,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("csv", type=pathlib.Path)
     ap.add_argument("--exclude-task", action="append", default=[], metavar="ID")
+    ap.add_argument("--expect-tasks", type=int, metavar="N", help="planned tasks, counting excluded ones")
     ap.add_argument("--level", type=float, default=0.975, help="0.975 because two setups are compared")
     ap.add_argument("--draws", type=int, default=10_000)
     ap.add_argument("--seed", type=int, default=1)
@@ -184,7 +211,10 @@ def main():
     a = ap.parse_args()
     try:
         rows = load(a.csv)
-        if unknown := set(a.exclude_task) - {r["task_id"] for r in rows}:
+        found = {r["task_id"] for r in rows}
+        if a.expect_tasks is not None and len(found) != a.expect_tasks:
+            raise BadData(f"found {len(found)} tasks, expected {a.expect_tasks}. Missing tasks need a row or an explanation")
+        if unknown := set(a.exclude_task) - found:
             raise BadData(f"no such task: {', '.join(sorted(unknown))}")
         rows = [r for r in rows if r["task_id"] not in a.exclude_task]
         if not rows:
@@ -193,7 +223,7 @@ def main():
     except (BadData, OSError) as e:
         print(f"error: {e}", file=sys.stderr)
         return 1
-    print(json.dumps(result | {"excluded": a.exclude_task}, indent=2) if a.json else show(result, a.exclude_task))
+    print(json.dumps(result | {"excluded": a.exclude_task}, indent=2) if a.json else show(result, a.exclude_task, a.expect_tasks))
     return 0
 
 

@@ -9,6 +9,6 @@
 | [summarise.py](../scripts/summarise.py) | Paired differences with a bootstrap interval over tasks |
 | [power.py](../scripts/power.py) | Simulation behind the "what 20 tasks can show" section |
 
-`tests/fixtures/synthetic-results.csv` is made-up data that tests the script. It is not a result, and the script prints a warning above it.
+`tests/fixtures/synthetic-results.csv` is made-up data that tests the script. It is not a result, and the script prints a warning above it. The script refuses runs over budget, missing attempts and, with `--expect-tasks`, missing tasks.
 
 When results exist, this page will link the pre-registration commit, the CSV, the scrubbed logs and the summary. They will be published whatever they show, including if parallel agents lose.

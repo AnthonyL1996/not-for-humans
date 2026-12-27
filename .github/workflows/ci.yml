@@ -33,6 +33,9 @@ jobs:
           node-version: "22"
       - run: python -m pip install -r requirements-dev.txt
       - run: npm ci --prefix tests/eslint --ignore-scripts --no-audit --no-fund
+      # ShellCheck comes from requirements-dev.txt, pinned.
       - run: shellcheck examples/parallel/workers.sh
-      - run: python -m pytest -q tests
+      # -rs prints why tests were skipped. tests/test_integration.py is skipped here
+      # until worktree-db is published: it needs WORKTREE_DB_BIN and Postgres 16.
+      - run: python -m pytest -q -rs tests
       - run: python scripts/mutate.py

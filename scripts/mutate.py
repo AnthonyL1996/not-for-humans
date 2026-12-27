@@ -45,14 +45,80 @@ BREAKS = {
         WORKERS, 'worktree-db check "$path" ||', "true ||",
         TEST + ["tests/test_workers.py", "-k", "failed_check"], "test_failed_check_starts_nobody"),
     "clean deletes a dirty worktree": (
-        WORKERS, '"$dirty" != 0 && "$discard" != 1', '"$discard" == 2',
+        WORKERS, 'if [[ "$discard" != 1 ]]; then', "if false; then",
         TEST + ["tests/test_workers.py", "-k", "dirty"], "test_dirty_worktree_is_kept"),
     "failed start leaves other workers running": (
         WORKERS, 'elif [[ "$phase" == launch &&', 'elif [[ "$phase" == never &&',
         TEST + ["tests/test_workers.py", "-k", "crash_at_start"], "test_agent_crash_at_start"),
     "undo drops an unchecked database": (
-        WORKERS, 'if [[ -e "$dir/checked" ]]; then', "if true; then",
+        WORKERS, 'if [[ -e "$state_root/$slot/checked" ]]; then', "if true; then",
         TEST + ["tests/test_workers.py", "-k", "stale_database"], "test_stale_database"),
+    'clean deletes commits on a detached HEAD': (
+        WORKERS, 'if [[ "$lost" != 0 ]]; then', 'if false; then',
+        TEST + ["tests/test_workers.py", "-k", "detached_commits_are_kept"], "detached_commits_are_kept"),
+    'clean ignores an unfinished rebase': (
+        WORKERS, 'if [[ -e "$admin/$file" ]]; then', 'if false; then',
+        TEST + ["tests/test_workers.py", "-k", "unfinished_rebase"], "unfinished_rebase"),
+    'status counts commits on the branch only': (
+        WORKERS, '/base")..HEAD"', '/base")..agent/worker-$slot"',
+        TEST + ["tests/test_workers.py", "-k", "detached_commits_are_kept"], "detached_commits_are_kept"),
+    'clean deletes the last branch that holds a commit': (
+        WORKERS, 'elif [[ -z "$others" ]] && !', 'elif false && !',
+        TEST + ["tests/test_workers.py", "-k", "last_one_to_hold"], "last_one_to_hold"),
+    'clean trusts a config that hides untracked files': (
+        WORKERS, ' --untracked-files=normal', '',
+        TEST + ["tests/test_workers.py", "-k", "even_if_git_hides"], "even_if_git_hides"),
+    'clean drops the database of a locked worktree': (
+        WORKERS, 'if [[ -e "$admin/locked" ]]; then', 'if false; then',
+        TEST + ["tests/test_workers.py", "-k", "locked_worktree"], "locked_worktree"),
+    'clean drops the database of a worktree with submodules': (
+        WORKERS, 'if [[ -d "$admin/modules" ||', 'if false && [[ -d "$admin/modules" ||',
+        TEST + ["tests/test_workers.py", "-k", "submodule"], "submodule"),
+    'exit code 3 of clean is a failure': (
+        WORKERS, ' || "$code" == 3', '',
+        TEST + ["tests/test_workers.py", "-k", "cleaned_by_hand"], "cleaned_by_hand"),
+    'resume does not recreate a missing database': (
+        WORKERS, 'worktree-db create "$path" ||', 'true ||',
+        TEST + ["tests/test_workers.py", "-k", "resume_recreates"], "resume_recreates"),
+    "clean stays in the caller's directory": (
+        WORKERS, 'cd "$repo_root" ||', 'true ||',
+        TEST + ["tests/test_workers.py", "-k", "from_inside_a_worker"], "from_inside_a_worker"),
+    'undo deletes a branch with commits': (
+        WORKERS, 'if tip="$(git rev-parse -q --verify "refs/heads/$branch")"; then', 'if git branch -q -D "$branch" && false; then',
+        TEST + ["tests/test_workers.py", "-k", "undo_keeps_a_branch"], "undo_keeps_a_branch"),
+    'stop signals the leader only': (
+        WORKERS, 'kill -TERM -- "-$pid"', 'kill -TERM "$pid"',
+        TEST + ["tests/test_workers.py", "-k", "whole_group"], "whole_group"),
+    'stop never escalates to KILL': (
+        WORKERS, 'kill -KILL -- "-$pid" 2>/dev/null || true', 'true',
+        TEST + ["tests/test_workers.py", "-k", "ignores_term"], "ignores_term"),
+    'resume ignores the branch': (
+        WORKERS, '[[ "$(git -C "$path" symbolic-ref -q --short HEAD)" == "$branch" ]] ||', 'true ||',
+        TEST + ["tests/test_workers.py", "-k", "resume_refuses"], "resume_refuses"),
+    'discard accepted without clean': (
+        WORKERS, '[[ "$discard" == 0 || "$clean" == 1 ]] ||', 'true ||',
+        TEST + ["tests/test_workers.py", "-k", "discard_needs_clean"], "discard_needs_clean"),
+    'worker reads the terminal': (
+        WORKERS, ') </dev/null >>', ') >>',
+        TEST + ["tests/test_workers.py", "-k", "read_your_terminal"], "read_your_terminal"),
+    'run over budget accepted': (
+        "scripts/summarise.py", 'if row["tokens"] > row["token_budget"] and', 'if False and',
+        TEST + ["tests/test_summarise.py"], "over the budget"),
+    'lost attempts accepted': (
+        "scripts/summarise.py", 'if sorted(attempts) != list(range(1, len(attempts) + 1)):', 'if False:',
+        TEST + ["tests/test_summarise.py"], "do not count up from 1"),
+    'valid run repeated': (
+        "scripts/summarise.py", 'if any(attempts[n] != "infra_error" for n in range(1, len(attempts))):', 'if False:',
+        TEST + ["tests/test_summarise.py"], "test_a_valid_run_may_not_be_run_again"),
+    'missing tasks accepted': (
+        "scripts/summarise.py", 'if a.expect_tasks is not None and', 'if False and',
+        TEST + ["tests/test_summarise.py"], "test_missing_tasks_are_noticed"),
+    'cached tokens not reported apart': (
+        "scripts/summarise.py", 'row["tokens"] - row["tokens_cached"]', 'row["tokens"]',
+        TEST + ["tests/test_summarise.py"], "test_cached_tokens"),
+    "too many attempts accepted": (
+        "evidence/schema.json", '"minimum": 1, "maximum": 3', '"minimum": 1',
+        TEST + ["tests/test_summarise.py"], "above 3"),
     "summary treats runs as independent": (
         "scripts/summarise.py", "    n = len(values)\n", "    n = 3 * len(values)\n",
         TEST + ["tests/test_summarise.py"], "test_interval_width_follows_tasks"),

@@ -75,8 +75,9 @@ def test_bootstrap_matches_an_independent_version():
 
 
 def test_infra_errors_are_left_out_and_replaced(raw, tmp_path):
+    broken = {"status": "infra_error", "verify_exit": "", "accepted": "false", "cost_usd": "999"}
     raw.append(raw[0] | {"run_id": "synthetic-retry", "attempt": "2"})
-    raw[0] |= {"status": "infra_error", "verify_exit": "", "accepted": "false", "cost_usd": "999"}
+    raw[0] |= broken
     out = summarise.summarise(summarise.load(write(tmp_path / "r.csv", raw)))
     assert out["infra_errors"] == 1 and out["setups"]["one_agent"]["cost_usd"] == 1.0
 
@@ -86,14 +87,45 @@ def test_infra_errors_are_left_out_and_replaced(raw, tmp_path):
     ({"cost_usd": "nan"}, "not number"),
     ({"accepted": "true", "verify_exit": "1"}, "accepted without"),
     ({"synthetic": "false"}, "mixed"),
-    ({"token_budget": "5"}, "token_budget differs"),
+    ({"token_budget": "200000"}, "token_budget differs"),
     ({"status": "infra_error", "accepted": "false"}, "valid repeats"),
+    ({"tokens": "300001"}, "over the budget"),
+    ({"tokens": "300001", "status": "timeout"}, "over the budget"),
+    ({"tokens_cached": "100001"}, "more than tokens"),
+    ({"attempt": "2"}, "do not count up from 1"),
+    ({"attempt": "4"}, "above 3"),
+    ({"repeat": "4"}, "valid repeats"),
     ({"run_id": "synthetic-a-one_agent-2"}, "not unique"),
 ])
 def test_bad_data_is_refused(raw, tmp_path, change, message):
     raw[0] |= change
     with pytest.raises(summarise.BadData, match=message):
         summarise.summarise(summarise.load(write(tmp_path / "r.csv", raw)))
+
+
+def test_budget_exhausted_may_overshoot_and_is_reported(raw, tmp_path):
+    raw[0] |= {"tokens": "300500", "status": "budget_exhausted"}
+    out = summarise.summarise(summarise.load(write(tmp_path / "r.csv", raw)))
+    assert out["over_budget"] == 1
+
+
+def test_a_valid_run_may_not_be_run_again(raw, tmp_path):
+    raw.append(raw[0] | {"run_id": "synthetic-second-try", "attempt": "2"})
+    with pytest.raises(summarise.BadData, match="not an infra_error"):
+        summarise.load(write(tmp_path / "r.csv", raw))
+
+
+def test_cached_tokens_are_reported_apart():
+    setup = summarise.summarise(summarise.load(FIXTURE))["setups"]["one_agent"]
+    assert (setup["tokens"], setup["tokens_uncached"]) == (100_000, 50_000)
+
+
+@pytest.mark.parametrize("expected, code", [("4", 0), ("20", 1)])
+def test_missing_tasks_are_noticed(expected, code):
+    r = subprocess.run([sys.executable, ROOT / "scripts/summarise.py", FIXTURE, "--expect-tasks", expected],
+                       capture_output=True, text=True)
+    assert r.returncode == code
+    assert "expected 20" in r.stderr if code else "not checked" not in r.stdout
 
 
 def test_output_says_synthetic_and_names_exclusions():

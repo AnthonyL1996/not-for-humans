@@ -31,7 +31,8 @@ The verify command runs outside the agent's sandbox. The agent may see its own t
 | `agent_verifier` | A builder, then a verifier with fresh context that sees the task, diff and test output, not the builder's reasoning. Loop until it passes or the budget ends |
 | `three_parallel` | One of the three splits the work and merges it. Each has its own worktree and database |
 
-- **Same token budget per task for every setup**, counted over all agents, input and output, including the verifier and merging. Set it from the pilot and enforce it from outside the agent.
+- **Same token budget per task for every setup**, counted over all agents, including the verifier and merging. Set it from the pilot and enforce it from outside the agent: allow no new model call once it is used up. Only the call in flight may overshoot, and that run is `budget_exhausted`.
+- **Cached input counts in full**, like other input and output. Cache hits depend on timing and provider, so leaving them out would give equal runs unequal budgets. The price: long threads that resend their context use the budget faster, which can favour short parallel ones. So record `tokens_cached` too, and read the result next to cost.
 - Same model, tools, base commit, sandbox and time limit.
 - At least three repeats per task and setup: 20 x 3 x 3 = 180 runs. Shuffle the order with the recorded seed, so a model or load change does not hit one setup only.
 
@@ -50,7 +51,7 @@ The reviewer gets the diff without the setup name, in shuffled order. Review of 
 ## 5. Failures
 
 - `budget_exhausted`, `timeout` and `agent_error` are real outcomes. They count as not accepted, with their cost.
-- `infra_error` means a fault outside the setup: provider outage, full disk. Decide it from the log before looking at the diff. Keep the row and run the repeat again, at most twice.
+- `infra_error` means a fault outside the setup: provider outage, full disk. Decide it from the log before looking at the diff. Keep the row and run the repeat again, at most twice (`attempt` 2 and 3).
 - A failed database check, merge conflict or port clash in `three_parallel` is an `agent_error`: isolation is part of that setup.
 - If a repeat still has no valid run, exclude the task for **all** setups with `--exclude-task`, and also report the result with it counted as not accepted.
 - Never drop a run because its result looks odd.
@@ -71,12 +72,12 @@ The reviewer gets the diff without the setup name, in shuffled order. Review of 
 5. Stop at the planned number of runs. Do not look, then add more.
 
 ```bash
-python3 scripts/summarise.py evidence/<name>/results.csv
+python3 scripts/summarise.py evidence/<name>/results.csv --expect-tasks 20
 ```
 
 ## 8. What 20 tasks can show
 
-`scripts/power.py` simulates this design with **assumed** numbers. There, a true gain of 20 points is found in under half of the studies, 30 points in about four fifths, and the interval is about 16 points either way. With no true gain it still excludes zero more often than the nominal 2.5%, because a bootstrap over 20 tasks is slightly too narrow.
+`scripts/power.py` simulates this design with **assumed** numbers. There, a true gain of 20 points is found in under half of the studies, 30 points in about four fifths, and the interval is about 16 points either way. With no true gain, the interval still excludes zero in about **6%** of the studies (`power.py 6000`), more than twice the nominal 2.5%. So for two comparisons, allow for up to about a 12% chance of at least one false finding.
 
 - It can show a large difference, or that costs differ a lot, on **your** tasks with **this** model.
 - It cannot show that two setups are equal. "No clear difference" is the right wording then.
