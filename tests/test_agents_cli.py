@@ -28,6 +28,7 @@ def test_claude_code_is_not_skipped_where_it_is_required():
 @pytest.mark.skipif(MISSING, reason=f"Claude Code {VERSION} is not installed")
 def test_free_preflight_with_the_real_program(tmp_path, capfd, monkeypatch):
     monkeypatch.delenv("CLAUDE_CODE_OAUTH_TOKEN", raising=False)
+    monkeypatch.setattr(bench, "DISK_GB", 1)  # this test needs little; CI runners have less than a study needs
     lab = Lab(tmp_path)
     lab.config.update(claude_version=VERSION, model="claude-sonnet-5-6")
     code = bench.main(["--work", str(tmp_path / "work"), "preflight", "--project", "alpha"],

@@ -508,9 +508,26 @@ def test_ledger_survives_a_torn_line_and_refuses_damage(tmp_path):
             raise KeyboardInterrupt
     assert money.Ledger(tmp_path / "l").spent() == 1.5, "a cut-off call counts at its cap"
     text = (tmp_path / "l").read_text().splitlines()
-    (tmp_path / "l").write_text("\n".join(["garbage", *text]) + "\n")
-    with pytest.raises(Trouble):
-        money.Ledger(tmp_path / "l")
+    for bad in ("garbage", '{"event": "settle", "call": "a#0", "usd": -5}', '{"event": "settle", "call": "a#0", "usd": NaN}'):
+        (tmp_path / "l").write_text("\n".join([bad, *text]) + "\n")
+        with pytest.raises(Trouble):
+            money.Ledger(tmp_path / "l")
+
+
+@pytest.mark.parametrize("loss", ["deleted", "emptied"])
+def test_ledger_that_lost_spending_stops_paid_work(tmp_path, monkeypatch, loss):
+    monkeypatch.setenv("CLAUDE_CODE_OAUTH_TOKEN", "made-up-token-for-this-test")
+    work = tmp_path / "work"
+    b = bench.Bench(work, tmp_path / "study", sandbox=object())
+    with b.ledger.call("run-1/build", 2.0) as call:
+        call.charge(1.2)
+    (work / "runs/run-1").mkdir(parents=True)
+    (work / "runs/run-1/record.json").write_text(json.dumps({"run_id": "run-1", "phase": "pilot", "cost_usd": 1.2}))
+    bench.Bench(work, tmp_path / "study", sandbox=object()).need_secret()
+    book = work / "ledger.jsonl"
+    book.unlink() if loss == "deleted" else book.write_text("")
+    with pytest.raises(Trouble, match="lost"):
+        bench.Bench(work, tmp_path / "study", sandbox=object()).need_secret()
 
 
 def test_other_work_folder_is_pointed_out(lab, capfd, monkeypatch):
@@ -639,7 +656,7 @@ def test_run_that_keeps_failing_is_named(lab, capfd):
     folder = x.tmp / "work/runs"
     for n in (1, 2, 3):
         name = f"pilot-{r['task_id']}-{r['setup']}-r1-a{n}"
-        bench.write(folder / name / "record.json", dict(r, run_id=name, attempt=n, status="infra_error"))
+        bench.write(folder / name / "record.json", dict(r, run_id=name, attempt=n, status="infra_error", cost_usd=0))
     capfd.readouterr()
     assert x.go("pilot") == 0
     assert f"GIVEN UP after 3 faults: {r['task_id']} repeat 1 {r['setup']}" in capfd.readouterr().out

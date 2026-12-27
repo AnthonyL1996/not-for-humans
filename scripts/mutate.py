@@ -246,6 +246,10 @@ BREAKS = {
         "evidence/agents/money.py", "        except (ValueError, KeyError, TypeError):\n",
         "        except (ValueError, KeyError, TypeError):\n            self.entries = []\n        if False:\n",
         TEST + ["tests/test_agents.py", "-k", "torn_line"], "torn_line"),
+    "lost ledger accepted": (
+        "evidence/agents/bench.py", '            if self.ledger.spent(r["run_id"] + "/") < r["cost_usd"] - 1e-5:',
+        "            if False:",
+        TEST + ["tests/test_agents.py", "-k", "lost_spending"], "lost_spending"),
     'live check passes without a price': (
         'evidence/agents/bench.py', 'check("the call has a price", agent.amount((result or {}).get("total_cost_usd")) > 0,',
         'check("the call has a price", True,',

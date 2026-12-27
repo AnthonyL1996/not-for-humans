@@ -3,7 +3,7 @@
 **A playbook for running coding agents reliably, especially several in parallel. Its core rules say what they rest on, and its checks have been broken on purpose to prove that they work.**
 
 - **40 rules, each with its basis.** A study, one team's experience or plain opinion, plus when the rule does not apply. [Start with parallel agents](03-outer-loop-orchestration/running-parallel-agents.md)
-- **Checks that are themselves checked.** [mutate.py](scripts/mutate.py) breaks this repository in 93 ways, from a dead link to a cleanup that deletes commits. The checks catch every one.
+- **Checks that are themselves checked.** [mutate.py](scripts/mutate.py) breaks this repository in 94 ways, from a dead link to a cleanup that deletes commits. The checks catch every one.
 - **A tool you can run.** [workers.sh](examples/parallel/README.md) starts N isolated agents, refuses to start if any database check fails, and never removes a worktree whose `HEAD` holds commits that no branch or tag has.
 - **A demonstration you can repeat.** On a workload built to collide, a shared database gave at least one wrong test result in every round. One database per worktree gave 0 wrong results in 240 worker runs. [Script, data and faults](evidence/isolation/README.md)
 

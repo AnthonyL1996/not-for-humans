@@ -80,6 +80,10 @@ class Bench:
         """Before anything paid: a login, and a word about ledgers that this one does not see."""
         if not os.environ.get(self.secret):
             raise Trouble(f"{self.secret} is not set in this terminal. See README.md, step 2.")
+        for r in self.records():
+            if self.ledger.spent(r["run_id"] + "/") < r["cost_usd"] - 1e-5:
+                raise Trouble(f"{self.ledger.path} knows less spending than the record of {r['run_id']}. "
+                              "Part of it was lost, so the total is unknown. Restore it before you go on.")
         print(f"ledger: {self.ledger.path}, USD {self.spent():.2f} of {self.config['total_cap_usd']:.0f} spent or reserved")
         if self.work != DEFAULT_WORK.resolve():
             usual = money.Ledger(DEFAULT_WORK / "ledger.jsonl").spent()
@@ -609,7 +613,8 @@ def cmd_preflight(b, a):
     result, *_ = probe(b, name, [{"bash": "true"}], [], 0.05, setup="baseline", tokens=20000)
     check("the spending cap stops a run", agent.classify(result, False)[0] == "budget_exhausted")
     result, *_ = probe(b, name, [{"status": 429, "message": "You've hit your session limit"}], [], 1, setup="baseline")
-    check("a usage limit is a fault, not a failed run", agent.classify(result, False) == ("infra_error", True))
+    check("a usage limit is a fault, not a failed run", (result or {}).get("api_error_status") == 429
+          and agent.classify(result, False) == ("infra_error", True))
     opinion = {"approved": False, "problems": "x"}
     result, *_ = probe(b, name, [{"tool": "StructuredOutput", "input": opinion}, {"text": "done"}], [], 1,
                        setup="baseline", schema=agent.VERDICT)

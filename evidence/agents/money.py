@@ -19,7 +19,9 @@ class Ledger:
         whole, _, torn = text.rpartition("\n")
         try:
             self.entries = [json.loads(line) for line in whole.splitlines()]
-            [(e["event"], e["call"], float(e["usd"])) for e in self.entries]
+            for e in self.entries:
+                if e["event"] not in ("reserve", "settle") or not e["call"] or not 0 <= float(e["usd"]) < float("inf"):
+                    raise ValueError(e)
         except (ValueError, KeyError, TypeError):
             raise Trouble(f"{self.path} is damaged, so the money spent is unknown. Repair it before you go on.") from None
         if torn:  # written while the power went; a call only starts after its line is safe
