@@ -14,7 +14,7 @@ Adapted from the ten maintenance audits in [Theo's thread](https://x.com/theo/st
 > Profile the slowest repeated tool calls, builds, and scripts in recent agent logs. Identify anything that can be sped up >=5x without changing behaviour. Measure baseline and new wall time with the exact command used. Open one small PR per verified win prefixed `[TOOL-SPEED]`.
 
 ### 4. Hidden 10x runtime win
-> Measure current startup, hot-path latency, memory, and DB round-trips first—no claim without a baseline number. Use up to `<N>` parallel workers in separate worktrees to investigate and test candidates under bad conditions (large payloads, slow network, cold cache). Open PRs prefixed `[10X-HUNT]` with before/after numbers and risk rank.
+> Measure current startup, hot-path latency, memory, and DB round-trips first—no claim without a baseline number. Use up to `<N>` parallel workers in separate worktrees, each with its own database, to investigate and test candidates under bad conditions (large payloads, slow network, cold cache). Open PRs prefixed `[10X-HUNT]` with before/after numbers and risk rank.
 
 ### 5. History to evals (highest priority before switching models)
 > Mine agent transcripts across this repo for recurring failure modes. Convert them into a deterministic eval suite that reproduces each failure on the current setup. Only after confirming failures reproduce, iterate on `AGENTS.md`, skills, and lint rules to raise the score. Report baseline vs. post-fix pass rates.

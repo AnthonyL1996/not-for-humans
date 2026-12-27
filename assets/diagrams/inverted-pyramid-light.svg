@@ -31,7 +31,7 @@
   <polygon points="204,176 716,176 652,244 268,244" fill="#ececec" stroke="#2d3142" stroke-width="1" stroke-opacity="0.12"/>
   <text x="460" y="206" fill="#2d3142" font-size="14" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif" text-anchor="middle">Static &amp; Mechanical Checks</text>
   <text x="460" y="226" fill="#4f5d75" font-size="9.5" font-family="'Geist Mono', ui-monospace, SFMono-Regular, monospace" text-anchor="middle">strict types · dependency linters · steering error messages</text>
-  <text x="736" y="214" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, SFMono-Regular, monospace" letter-spacing="0.10em">ZERO-COST GATE</text>
+  <text x="736" y="214" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, SFMono-Regular, monospace" letter-spacing="0.10em">CHEAP TO RUN</text>
 
   <!-- Band 3: Runtime & Formal Verification -->
   <polygon points="268,244 652,244 588,312 332,312" fill="#ececec" stroke="#2d3142" stroke-width="1" stroke-opacity="0.12"/>

@@ -54,8 +54,8 @@
   <rect x="120" y="324" width="840" height="72" fill="#ececec"/>
   <text x="144" y="364" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, SFMono-Regular, monospace" letter-spacing="0.14em">L0</text>
   <text x="208" y="356" fill="#2d3142" font-size="15" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif">Compute &amp; Isolated State</text>
-  <text x="208" y="376" fill="#4f5d75" font-size="10" font-family="'Geist', system-ui, -apple-system, sans-serif">Parallel inference + zero-collision database branches</text>
-  <text x="936" y="364" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, SFMono-Regular, monospace" text-anchor="end" letter-spacing="0.06em">vLLM (4x A100 / consumer) · Neon / Postgres</text>
+  <text x="208" y="376" fill="#4f5d75" font-size="10" font-family="'Geist', system-ui, -apple-system, sans-serif">One database or branch per worktree</text>
+  <text x="936" y="364" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, SFMono-Regular, monospace" text-anchor="end" letter-spacing="0.06em">worktree-db · Neon / Postgres</text>
 
   <!-- Footer callout -->
   <text x="120" y="448" fill="#bf4520" font-size="8" font-weight="600" font-family="'Geist Mono', ui-monospace, SFMono-Regular, monospace" letter-spacing="0.16em">FOCAL RULE</text>

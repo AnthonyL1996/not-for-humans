@@ -3,7 +3,7 @@
 Last verified: 2026-12-26
 
 - Default: [builder and verifier](../03-outer-loop-orchestration/7-orchestration-patterns.md).
-- Parallel lanes only for cleanly separated modules, each with its own worktree and database branch.
+- Parallel lanes only for cleanly separated modules, each with its own worktree and database ([how](../03-outer-loop-orchestration/running-parallel-agents.md)).
 - Enforce module boundaries with lint rules whose error messages tell the agent what to use instead.
 - Pull requests carry [verification artifacts](../02-inner-loop-verification/verification-artifacts.md).
 - Reviewers, one concern each: security and auth, edge cases, query efficiency, simplicity.
@@ -11,7 +11,7 @@ Last verified: 2026-12-26
 
 ## Example: lint error as a steering prompt
 
-Instead of adding a paragraph to `AGENTS.md` telling agents not to import the DB client in UI code, enforce it mechanically with an actionable message:
+Instead of adding a paragraph to `AGENTS.md` telling agents not to import the DB client in UI code, enforce it with an actionable message. CI runs this rule with ESLint 8.
 
 This is the `.eslintrc.json` format; with flat config, put the same `files` and `rules` in `eslint.config.js`.
 

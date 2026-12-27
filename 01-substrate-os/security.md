@@ -20,4 +20,4 @@ An agent with access to private data, exposure to untrusted content and a way to
 
 Code models recommend packages that do not exist. A study of 16 models found at least 5.2% hallucinated packages for commercial models and more for open-source ones ([Spracklen et al.](https://arxiv.org/abs/2406.10279)). Attackers can register those names. Install from a lockfile or internal mirror, and require approval for every new dependency.
 
-For self-hosted checkpoints, also audit embedded Jinja chat templates and file headers before loading—see [model introspection](../04-workflows/model-introspection.md). For kernel/eBPF/hardware hardening see [OS and hardware security](os-and-hardware-security.md), and for authorized red/blue workflows see [cybersecurity and pentesting](../04-workflows/cybersecurity-and-pentesting.md).
+For self-hosted checkpoints, also audit embedded Jinja chat templates and file headers before loading. The [agent field guide](https://github.com/AnthonyL1996/agent-field-guide) covers that under model introspection. It also has the OS and hardware security and the cybersecurity and pentesting pages.

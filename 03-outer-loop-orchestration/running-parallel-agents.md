@@ -2,36 +2,72 @@
 
 Last verified: 2026-12-27
 
-Parallel workers only pay off when each lane is isolated end-to-end—code, ports, browser displays, and database state—and fails closed if any part of that isolation is missing.
+Parallel workers pay off only when the work splits cleanly and each lane is isolated: code, ports, browser and database. Decide that first with the [escalation ladder](coordination-tax-ladder.md).
 
-## 1. Per-worktree resource allocation
+| Rule | Basis | Does not apply when |
+|---|---|---|
+| One worktree and branch per worker | [Git worktrees](https://git-scm.com/docs/git-worktree) keep files and `HEAD` apart, but share branches and, by default, config | Read-only workers |
+| One database per worker, checked before start | Practitioner advice, and the reason [worktree-db](https://github.com/AnthonyL1996/worktree-db) exists | The task never touches a database |
+| If isolation is missing, do not start | Practitioner advice | Never: always check |
+| Stop parallel work when lanes touch the same files | Practitioner opinion ([Cognition](https://cognition.com/blog/dont-build-multi-agents)) | The overlap is generated, such as a lockfile you rebuild after merging |
 
-Assign every worker an integer slot `N` (e.g., `1..4`) derived deterministically from its worktree or orchestrator slot:
+## 1. Give each worker a slot
 
-| Resource | Per-worker isolation |
+Slot `N` is 1, 2, 3 and so on.
+
+| Resource | Per worker |
 |---|---|
-| **Code & build cache** | Own `git worktree` on XFS (`reflink=1`); never share a build directory |
-| **Ports** | Deterministic offset per slot: app `3000+N`, API `8000+N`, debugger `9200+N` (or pass `PORT=0` and read the bound port) |
-| **Browser / UI display** | Own headless browser profile (`--user-data-dir=/tmp/wt-$N`) and ephemeral `Xvnc` display `:$((10+N))` |
-| **Database** | Own Postgres database ([local hook](../templates/postgres-worktree-hook.sh)) or Neon branch ([Neon hook](../templates/neon-branch-hook.sh)) |
+| Code and build output | Own worktree. Never share a build directory |
+| Ports | App `3000+N`, API `8000+N`, debugger `9200+N`, or `PORT=0` and read the port back |
+| Browser | Own profile, `--user-data-dir=/tmp/wt-$N`, and display `:$((10+N))` if it needs one |
+| Database | Own Postgres database or Neon branch, made by `worktree-db` |
 
-## 2. Fail-closed startup guard
+Two repositories on one machine need different port ranges.
 
-Never let a worker silently fall back to a shared or production database. Check before launching the agent or test runner:
+## 2. Database per worktree
 
 ```bash
-test -s .env.localdb || test -s .env.neon || { echo "Missing isolated DB env"; exit 1; }
+worktree-db install           # once per repository: post-checkout hook
+git worktree add ../wt-1 -b agent/worker-1
+worktree-db check ../wt-1     # startup guard: do not start the worker if this fails
+worktree-db list              # shows ok, missing and, where detectable, orphan databases
+worktree-db clean ../wt-1 && git worktree remove ../wt-1
 ```
 
-Both hook templates now exit non-zero if required env vars are unset or if a stale database/branch already exists at that worktree path, and both append their `.env.*` file to `.git/info/exclude`.
+- Postgres is the default and needs `PGUSER`. For Neon, add `--backend neon` to `install` and set `NEON_PROJECT_ID`.
+- Clean before you remove the worktree, or the database stays behind. `list` finds those.
+- Unset an inherited `DATABASE_URL` in the worker. It may point at a shared database.
+- One Postgres role can open every database it owns. This stops accidents, not a hostile worker. Use separate roles or containers for that.
+- Neon [schema-only branches](https://neon.com/docs/guides/branching-schema-only) count as root branches, `main` included: 3 per project on Free, 5 on Launch, 25 on Scale. That leaves room for 2, 4 or 24 workers at most.
 
-## 3. Plan limits (Neon vs. local Postgres)
+## 3. Start and stop
 
-- **Neon schema-only cap:** [Neon's schema-only branches](https://neon.com/docs/guides/branching-schema-only) count against the plan's **root-branch allowance**: **3 on Free, 5 on Launch, 25 on Scale** (including `main`). That leaves at most **2 workers on Free** or **4 on Launch** before creates fail.
-- **Local Postgres:** No branch cap; create a dedicated non-superuser `agent` role with `CREATEDB` owning `app_template`. Remember that role can still connect to other databases it owns—use separate roles or containers if you need hard inter-worker DB isolation.
+[workers.sh](../examples/parallel/workers.sh) does the steps above for N workers ([how to use it](../examples/parallel/README.md)). It starts nobody unless every check passes.
 
-## 4. Cleanup, merge order, and tracking
+## 4. When a worker dies
 
-- **Cleanup on removal:** Always run [cleanup-worktree-db.sh](../templates/cleanup-worktree-db.sh) when removing a worktree (`./templates/cleanup-worktree-db.sh <path> postgres|neon && git worktree remove <path>`). Otherwise recreated worktrees hit stale DBs or exhaust Neon quotas.
-- **Merge order & conflicts:** Land schema migrations and shared-interface PRs first, rebase remaining worktrees onto `main`, and re-run each worker's verify command before merging. If two lanes touch the same files, stop parallelizing and serialize them.
-- **Measure the setup:** Track **accepted changes, wall time, token cost, and rework rate per worker**. Compare `N` workers against 1 worker given the same total token budget; scale down if accepted changes per dollar drop.
+Do not restart it blindly. Look first:
+
+1. **Processes.** Is anything still running, such as a dev server or test database? Stop it.
+2. **Log.** Out of memory, quota, crash or a bad command? The same cause will strike again.
+3. **Git.** Run `git status`, `git stash list` and `git log <base>..HEAD` in its worktree. If no Git process is running, remove a leftover `index.lock`.
+4. **Database.** Run `worktree-db check <path>`. It shows that the database is there, not that a migration finished. Compare the migration table with the files.
+
+| Finding | Action |
+|---|---|
+| Useful work, database sound | **Resume:** commit it as work in progress, then start a fresh session with the brief, `git log` and the failing verify output |
+| Useful work, database in doubt | Commit. Then `worktree-db clean <path>`, `worktree-db create <path>`, migrate again and resume |
+| Nothing worth keeping | **Discard:** remove database, worktree and branch, then start again |
+| Same crash twice | Stop. Shrink the task or fix the machine |
+
+A dead worker's claims are not evidence. Run the verify command yourself before you use its work.
+
+## 5. Merge order
+
+1. Merge schema migrations and shared interfaces first, one at a time.
+2. Rebase the other worktrees on `main` and run each verify command again. Two green branches can still break together.
+3. Two lanes changed the same file? Finish one, then the other.
+
+## 6. Measure
+
+Track accepted changes, cost, wall time, rework and human review time. Compare N workers with one worker on the same total token budget, as in the [protocol](../evidence/PROTOCOL.md). Go back to fewer workers if accepted changes per unit of cost drop.

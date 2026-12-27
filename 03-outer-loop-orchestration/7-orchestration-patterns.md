@@ -14,4 +14,12 @@ From YK Sugi's [video](https://www.youtube.com/watch?v=IA6tr2Vq-3s). The [compan
 | 6 | Pass the user's instruction verbatim | Any delegation | See [delegation](verbatim-delegation.md) |
 | 7 | Council, then builder and verifier, then reviewers | High stakes | The most expensive option |
 
+Table sources checked 2026-12-27.
+
+| Rule | Basis | Does not apply when |
+|---|---|---|
+| Step up to a builder and a fresh verifier first | One team's experience: a separate evaluator is easier to make critical, but needs tuning and still misses bugs ([Anthropic Labs](https://anthropic.com/engineering/harness-design-long-running-apps)) | One agent already does the task reliably. The same team calls the evaluator overhead there |
+| Do not read agreement as correctness | Study: on one leaderboard, models that were both wrong gave the same answer 60% of the time ([Kim et al. 2025](https://arxiv.org/abs/2506.07962v1), 350+ models) | A program checks the answer anyway |
+| Treat a weak score in best of N as a risk | Observed: models exploit scoring code they can see ([METR](https://metr.org/blog/2025-06-05-recent-reward-hacking)) | The grader is hidden and strict |
+
 See the [escalation ladder](coordination-tax-ladder.md) before picking one.

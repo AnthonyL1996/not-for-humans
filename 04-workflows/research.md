@@ -1,5 +1,9 @@
 # Research
 
+Last verified: 2026-12-27 (example numbers only; no outside facts on this page)
+
+Practitioner advice.
+
 1. Write the question, metric, and stop condition before running anything.
 2. Ask two or more model families to attack the design before writing experiment code.
 3. Delegate with the [verbatim instruction](../03-outer-loop-orchestration/verbatim-delegation.md) so methodology does not drift.

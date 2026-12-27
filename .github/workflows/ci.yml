@@ -1,191 +1,38 @@
-name: Verify playbook
+name: Checks
 
 on:
   push:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
-  docs-and-diagrams:
-    runs-on: ubuntu-latest
+  docs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-      - name: Check links, SVG XML, YAML, index parity, and line limits
-        run: |
-          python3 -c 'import yaml' 2>/dev/null || pip install -q pyyaml
-          python3 - <<'EOF'
-          import pathlib, re, xml.etree.ElementTree as ET, yaml
-
-          root = pathlib.Path(".")
-          readme = (root / "README.md").read_text()
-          llms = (root / "llms.txt").read_text()
-
-          for svg in sorted(root.glob("assets/diagrams/*.svg")):
-              ET.parse(svg)
-
-          for yml in sorted(root.glob("templates/*.yml")):
-              data = yaml.safe_load(yml.read_text())
-              assert "services" in data and "vllm" in data["services"], f"Invalid compose: {yml}"
-
-          broken = []
-          for md in sorted(list(root.rglob("*.md")) + [root / "llms.txt"]):
-              if ".git" in md.parts:
-                  continue
-              text = md.read_text()
-              lines = len(text.splitlines())
-              if md.suffix == ".md" and md.name != "README.md":
-                  assert lines <= 100, f"{md} has {lines} lines (limit 100)"
-                  if md.name != "AGENTS.md":
-                      assert str(md) in readme, f"{md} missing from README.md"
-                      assert str(md) in llms, f"{md} missing from llms.txt"
-              for m in re.finditer(r"\[[^\]]+\]\(([^)#]+)", text):
-                  t = m.group(1)
-                  if not t.startswith(("http://", "https://", "mailto:")):
-                      if not (md.parent / t).resolve().exists():
-                          broken.append((str(md), t))
-              for m in re.finditer(r'(?:src|srcset)="([^"]+)"', text):
-                  t = m.group(1)
-                  if not t.startswith(("http://", "https://")):
-                      if not (md.parent / t).resolve().exists():
-                          broken.append((str(md), t))
-          assert not broken, f"Broken links: {broken}"
-          print("Docs, SVGs, YAML, and index parity OK.")
-          EOF
-
-  shell-and-hooks:
-    runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_PASSWORD: test
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 5
-    steps:
-      - uses: actions/checkout@v4
-      - name: Run ShellCheck on templates
-        run: shellcheck templates/*.sh
-      - name: Test Postgres worktree hook and cleanup against Postgres 16
-        env:
-          PGHOST: 127.0.0.1
-          PGPORT: "5432"
-          PGPASSWORD: test
-        run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
-          psql -U postgres -d postgres -c "CREATE ROLE agent LOGIN CREATEDB PASSWORD 'test';"
-          psql -U postgres -d postgres -c "CREATE DATABASE app_template OWNER agent;"
-
-          tmp="$(mktemp -d)"
-          git init -q "$tmp/repo"
-          git -C "$tmp/repo" config user.email "ci@example.com"
-          git -C "$tmp/repo" config user.name "CI"
-          touch "$tmp/repo/README.md"
-          git -C "$tmp/repo" add README.md && git -C "$tmp/repo" commit -qm "init"
-          cp templates/postgres-worktree-hook.sh "$tmp/repo/.git/hooks/post-checkout"
-          chmod +x "$tmp/repo/.git/hooks/post-checkout"
-
-          # Must fail closed when PGUSER is unset
-          if git -C "$tmp/repo" worktree add -q "$tmp/wt-fail" -b fail 2>/dev/null; then
-            echo "Expected failure when PGUSER is unset" >&2
-            exit 1
-          fi
-          git -C "$tmp/repo" worktree remove --force "$tmp/wt-fail"
-
-          # Must succeed with non-superuser role
-          PGUSER=agent git -C "$tmp/repo" worktree add -q "$tmp/wt-1" -b lane1
-          test -s "$tmp/wt-1/.env.localdb"
-          grep -qxF '.env.localdb' "$tmp/repo/.git/info/exclude"
-
-          # Recreating without cleanup must fail closed on stale DB
-          git -C "$tmp/repo" worktree remove --force "$tmp/wt-1"
-          if PGUSER=agent git -C "$tmp/repo" worktree add -q "$tmp/wt-1" -b lane2 2>/dev/null; then
-            echo "Expected failure on stale DB" >&2
-            exit 1
-          fi
-          git -C "$tmp/repo" worktree remove --force "$tmp/wt-1"
-
-          # Cleanup drops DB so recreation succeeds
-          PGUSER=agent bash templates/cleanup-worktree-db.sh "$tmp/wt-1" postgres
-          PGUSER=agent git -C "$tmp/repo" worktree add -q "$tmp/wt-1" -b lane3
-          test -s "$tmp/wt-1/.env.localdb"
-
-      - name: Test Neon worktree hook against stub CLI
-        run: |
-          tmp="$(mktemp -d)"
-          mkdir -p "$tmp/bin"
-          cat > "$tmp/bin/neon" <<'STUB'
-          #!/usr/bin/env bash
-          state="$TMP_NEON_STATE"
-          case "$1 $2" in
-            "branches get") grep -qxF "$3" "$state" 2>/dev/null ;;
-            "branches create") echo "$4" >> "$state" ;;
-            "connection-string") echo "postgres://stub/$2" ;;
-            "branches delete") grep -vxF "$3" "$state" > "$state.tmp" && mv "$state.tmp" "$state" ;;
-          esac
-          STUB
-          chmod +x "$tmp/bin/neon"
-          export PATH="$tmp/bin:$PATH"
-          export TMP_NEON_STATE="$tmp/branches.txt"
-
-          git init -q "$tmp/repo"
-          git -C "$tmp/repo" config user.email "ci@example.com"
-          git -C "$tmp/repo" config user.name "CI"
-          touch "$tmp/repo/README.md"
-          git -C "$tmp/repo" add README.md && git -C "$tmp/repo" commit -qm "init"
-          cp templates/neon-branch-hook.sh "$tmp/repo/.git/hooks/post-checkout"
-          chmod +x "$tmp/repo/.git/hooks/post-checkout"
-
-          # Must fail closed when NEON_PROJECT_ID is unset
-          if git -C "$tmp/repo" worktree add -q "$tmp/wt-fail" -b fail 2>/dev/null; then
-            echo "Expected failure when NEON_PROJECT_ID is unset" >&2
-            exit 1
-          fi
-          git -C "$tmp/repo" worktree remove --force "$tmp/wt-fail"
-
-          # Must succeed when configured
-          NEON_PROJECT_ID=proj_123 git -C "$tmp/repo" worktree add -q "$tmp/wt-1" -b lane1
-          test -s "$tmp/wt-1/.env.neon"
-          grep -qxF '.env.neon' "$tmp/repo/.git/info/exclude"
-
-  code-examples:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          python-version: "3.12"
-      - name: Install dependencies for doc examples
-        run: pip install -q pytest hypothesis pydantic pandas pandera
-      - name: Extract and test Python examples from docs
-        run: |
-          python3 - <<'EOF'
-          import pathlib, re
+          persist-credentials: false
+      - run: python3 scripts/check.py
 
-          def extract_py(path):
-              m = re.search(r"```python\n(.*?)```", pathlib.Path(path).read_text(), re.S)
-              assert m, f"No python block in {path}"
-              return m.group(1)
-
-          pathlib.Path("test_llm_eval.py").write_text(extract_py("04-workflows/llm-analysis-and-evals.md"))
-
-          ds_code = extract_py("04-workflows/data-science.md") + """
-          def test_clean_split_with_int_targets():
-              train = pd.DataFrame({"entity_id": [1, 2], "target": [0, 1], "feature_x": [1.0, 2.0]})
-              test = pd.DataFrame({"entity_id": [3, 4], "target": [1, 0], "feature_x": [3.0, 4.0]})
-              assert_clean_split(train, test, before_join_rows=4)
-
-          def test_detects_leakage():
-              import pytest
-              train = pd.DataFrame({"entity_id": [1, 2], "target": [0, 1], "feature_x": [1.0, 2.0]})
-              test = pd.DataFrame({"entity_id": [2, 3], "target": [1, 0], "feature_x": [3.0, 4.0]})
-              with pytest.raises(AssertionError, match="leakage"):
-                  assert_clean_split(train, test, before_join_rows=4)
-          """
-          pathlib.Path("test_ds.py").write_text(ds_code)
-          EOF
-          pytest -q test_llm_eval.py test_ds.py
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+      - run: python -m pip install -r requirements-dev.txt
+      - run: npm ci --prefix tests/eslint --ignore-scripts --no-audit --no-fund
+      - run: shellcheck examples/parallel/workers.sh
+      - run: python -m pytest -q tests
+      - run: python scripts/mutate.py
