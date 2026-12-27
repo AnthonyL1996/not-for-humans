@@ -59,4 +59,4 @@ def test_dead_link_fails_and_is_reported(server, tmp_path, monkeypatch):
 
 def test_unknown_does_not_fail_and_old_pages_are_listed(server, tmp_path, monkeypatch):
     code, text = run(tmp_path, monkeypatch, f"Last verified: 2020-01-01\n[b]({server}/limited)")
-    assert code == 0 and "- README.md: 2020-01-01" in text
+    assert code == 0 and "- README.md: 2020-01-01" in text and "says little" in text

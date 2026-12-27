@@ -1,5 +1,7 @@
 # workers.sh
 
+Last verified: 2026-12-27
+
 Starts N agents, each in its own worktree, branch and database, and stops them again. An example to copy and adapt, not a product.
 
 ```bash
@@ -32,4 +34,4 @@ It needs Git, Bash, `ps` and [worktree-db](https://github.com/AnthonyL1996/workt
 
 States: `running`, `exited:<code>`, `exited:stopped`, `died` (no exit code), `orphaned` (only children left), `prepared`. For a dead worker, see [when a worker dies](../../03-outer-loop-orchestration/running-parallel-agents.md#4-when-a-worker-dies). Logs and state are in `.git/parallel-workers/`.
 
-Tests use a stub agent and a stub `worktree-db` on Linux (`pytest tests/test_workers.py`). It has not been tried on macOS or with a real agent.
+Tests use a stub agent and a stub `worktree-db` on Linux (`pytest tests/test_workers.py`). It was also run by hand on 2026-12-27 with a development copy of the real `worktree-db` and a stub Neon CLI. It has not been tried on macOS, with a real Postgres or Neon project, or with a real agent.

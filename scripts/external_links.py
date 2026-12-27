@@ -93,6 +93,8 @@ def report(results, found, old):
     count = collections.Counter(state for state, _ in results.values())
     lines = ["## External links", "",
              f"ok {count['ok']}, dead {count['dead']}, unknown {count['unknown']}", ""]
+    if count["unknown"] * 2 > len(results):
+        lines += ["**More than half are unknown. This run says little about the links.**", ""]
     for state in ("dead", "unknown"):
         rows = [(u, d) for u, (s, d) in sorted(results.items()) if s == state]
         if rows:

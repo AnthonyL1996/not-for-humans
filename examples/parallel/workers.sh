@@ -93,7 +93,8 @@ undo_slot() {
   if [[ -e "$dir/checked" ]]; then
     worktree-db clean "$path" || say "slot $slot: database not removed; see worktree-db list"
   else
-    say "slot $slot: database left alone; look for leftovers with worktree-db list"
+    say "slot $slot: database left alone, as it may be older than this run. See worktree-db list."
+    say "  If you do not need it: worktree-db clean $path"
   fi
   if [[ -e "$path" ]] && ! git worktree remove "$path"; then
     say "slot $slot: worktree kept at $path"
