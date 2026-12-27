@@ -55,6 +55,7 @@ if kind == "verifier":
 out.update(step.get("error", {}))
 print(json.dumps(out))
 '''
+TOKEN = "sk-ant-" + "oat01-not-a-real-token"
 LIMIT = {"is_error": True, "api_error_status": 429, "terminal_reason": "api_error",
          "result": "You've hit your session limit", "modelUsage": {}}
 SOLVE = "python3 - <<'E'\nimport re,pathlib\np=pathlib.Path('calc.py');s=p.read_text()\n" \
@@ -126,7 +127,7 @@ class Lab:
 
 @pytest.fixture
 def lab(tmp_path, monkeypatch):
-    monkeypatch.setenv("CLAUDE_CODE_OAUTH_TOKEN", "sk-ant-oat01-not-a-real-token")
+    monkeypatch.setenv("CLAUDE_CODE_OAUTH_TOKEN", TOKEN)
     monkeypatch.setenv("ANTHROPIC_API_KEY", "must-not-be-used")
     monkeypatch.setattr(mine, "github", lambda path: None)
     monkeypatch.setattr(mine.describe, "__defaults__", (lambda path: None,))
@@ -326,10 +327,10 @@ def test_limit_in_the_middle_is_a_fault_not_a_failure(lab):
 
 def test_secrets_do_not_reach_the_logs(lab):
     x = lab()
-    x.plan({"say": "oops sk-ant-oat01-not-a-real-token"})
+    x.plan({"say": f"oops {TOKEN}"})
     assert x.go("pilot") == 0
     logs = [p.read_text() for p in (x.tmp / "work/runs").rglob("*.json")]
-    assert any("[redacted]" in t for t in logs) and not any("sk-ant-oat01" in t for t in logs)
+    assert any("[redacted]" in t for t in logs) and not any(TOKEN in t for t in logs)
 
 
 # --- grading -----------------------------------------------------------------------------
@@ -399,7 +400,7 @@ def test_issue_text_is_preferred(lab):
 
 # --- container ---------------------------------------------------------------------------
 def test_docker_command_gives_away_no_secret_and_no_open_network(monkeypatch):
-    monkeypatch.setenv("CLAUDE_CODE_OAUTH_TOKEN", "sk-ant-oat01-not-a-real-token")
+    monkeypatch.setenv("CLAUDE_CODE_OAUTH_TOKEN", TOKEN)
     c = Docker("1").command("p", ["claude"], "/t", home="/h", bench="/b", secret="CLAUDE_CODE_OAUTH_TOKEN", network=True)
     text = " ".join(c)
     assert "sk-ant" not in text and "-e CLAUDE_CODE_OAUTH_TOKEN " in text

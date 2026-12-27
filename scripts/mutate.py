@@ -23,7 +23,7 @@ DOCS = "tests/test_doc_examples.py"
 # name: (file, old text, new text, command, text expected in the red output)
 BREAKS = {
     "dead internal link": (
-        "README.md", "(evidence/PROTOCOL.md) for that", "(evidence/GONE.md) for that",
+        "README.md", "(evidence/PROTOCOL.md) and the", "(evidence/GONE.md) and the",
         CHECK + ["links"], "dead link evidence/GONE.md"),
     "page missing from the README index": (
         "README.md", "[context](02-inner-loop-verification/context-management.md)", "context",
@@ -158,6 +158,90 @@ BREAKS = {
     'plan claims a test with few tasks': (
         'scripts/power.py', '"test" if n >= ENOUGH', '"test" if n >= 0',
         TEST + ["tests/test_evidence.py"], "test_plan"),
+    'runner ignores the total cap': (
+        'evidence/agents/bench.py', 'if self.spent() + worst * len(todo) > limit:',
+        'if False:',
+        TEST + ["tests/test_agents.py", "-k", "total_cap"], "total_cap"),
+    'run cap not passed on': (
+        'evidence/agents/agent.py', '"--max-budget-usd", f"{usd:.4f}"',
+        '"--max-budget-usd", "99"',
+        TEST + ["tests/test_agents.py", "-k", "isolated_and_capped"], "isolated_and_capped"),
+    'API error read as success': (
+        'evidence/agents/agent.py', 'if result.get("is_error"):',
+        'if False:',
+        TEST + ["tests/test_agents.py", "-k", "how_results"], "how_results"),
+    'usage limit counted as a failed run': (
+        'evidence/agents/agent.py', 'return "infra_error", code in (401, 403, 429)',
+        'return "agent_error", code in (401, 403, 429)',
+        TEST + ["tests/test_agents.py", "-k", "limit"], "limit"),
+    'usage limit does not pause': (
+        'evidence/agents/agent.py', 'code in (401, 403, 429) or bool(STOP.search(text))',
+        'False',
+        TEST + ["tests/test_agents.py", "-k", "usage_limit_pauses"], "usage_limit_pauses"),
+    'hidden tests visible to the agent': (
+        'evidence/agents/agent.py', 'trees.start_tree(store, project, task["base"], claude_md',
+        'trees.start_tree(store, project, task["fix"], claude_md',
+        TEST + ["tests/test_agents.py", "-k", "sees_no_hidden"], "sees_no_hidden"),
+    'history leaked to the agent': (
+        'evidence/agents/trees.py', '    if with_git:\n        git("init", "-q", "-b", "main", cwd=dest)',
+        '    if with_git:\n        git("clone", "-q", "-n", store.path, str(dest) + "-c")\n        (pathlib.Path(str(dest) + "-c") / ".git").rename(pathlib.Path(dest) / ".git")',
+        TEST + ["tests/test_agents.py", "-k", "sees_no_hidden"], "sees_no_hidden"),
+    'upstream agent rules left in': (
+        'evidence/agents/trees.py', 'for p, e in store.read(base).items() if not AGENT_FILES.search(p)}',
+        'for p, e in store.read(base).items()}',
+        TEST + ["tests/test_agents.py", "-k", "sees_no_hidden"], "sees_no_hidden"),
+    'setups get different rules': (
+        'evidence/agents/agent.py', 'return "# Rules\\n\\n" + rules(checks)',
+        'return "# Rules\\n\\n" + rules(checks[:1])',
+        TEST + ["tests/test_agents.py", "-k", "same_rules or differ_only"], "same_rules"),
+    'web tools not denied': (
+        'evidence/agents/agent.py', '"--disallowedTools", "WebFetch,WebSearch"',
+        '"--disallowedTools", "x"',
+        TEST + ["tests/test_agents.py", "-k", "isolated_and_capped"], "isolated_and_capped"),
+    'resume repeats a counted run': (
+        'evidence/agents/bench.py', 'if any(r["status"] != "infra_error" for r in tries) or len(tries) >= ATTEMPTS:',
+        'if len(tries) >= ATTEMPTS:',
+        TEST + ["tests/test_agents.py", "-k", "cut_off"], "cut_off"),
+    'cut-off run costs nothing': (
+        'evidence/agents/bench.py', 'cost_usd=r["budget_usd"], tokens=0',
+        'cost_usd=0, tokens=0',
+        TEST + ["tests/test_agents.py", "-k", "cut_off"], "cut_off"),
+    'resumed session counted twice': (
+        'evidence/agents/agent.py', 'self.cost = max(self.cost, float(result.get("total_cost_usd") or 0))',
+        'self.cost += float(result.get("total_cost_usd") or 0)',
+        TEST + ["tests/test_agents.py", "-k", "verifier_is_fresh"], "verifier_is_fresh"),
+    "verifier shares the builder's session": (
+        'evidence/agents/agent.py', 'getattr(s, "bench", self.bench), self.id, schema)',
+        'getattr(s, "bench", self.bench), self.id or schema and "x", schema)',
+        TEST + ["tests/test_agents.py", "-k", "verifier_is_fresh"], "verifier_is_fresh"),
+    'token written to the logs': (
+        'evidence/agents/agent.py', 'SECRET.sub("[redacted]", out + ("\\n" + err if err else ""))',
+        'out + ("\\n" + err if err else "")',
+        TEST + ["tests/test_agents.py", "-k", "secrets_do_not"], "secrets_do_not"),
+    "agent's tests used for grading": (
+        'evidence/agents/trees.py', 'if not hidden.search(p) and not AGENT_FILES.search(p)}',
+        'if not AGENT_FILES.search(p)}',
+        TEST + ["tests/test_agents.py", "-k", "pass_by_editing"], "pass_by_editing"),
+    "agent's Git settings used on the host": (
+        'evidence/agents/trees.py', 'git("-c", f"core.excludesFile={exclude}", "--git-dir", self.path, "--work-tree", folder,\n                "add"',
+        'git("-C", folder, "add", "-A"); git("-c", f"core.excludesFile={exclude}", "--git-dir", self.path, "--work-tree", folder,\n                "add"',
+        TEST + ["tests/test_agents.py", "-k", "do_no_harm"], "do_no_harm"),
+    'unreviewed instruction runs': (
+        'evidence/agents/bench.py', 't["approved"] and t["set"] == "main":',
+        't["set"] == "main":',
+        TEST + ["tests/test_agents.py", "-k", "unapproved"], "unapproved"),
+    'uncommitted plan runs': (
+        'evidence/agents/bench.py', 'if committed != (b.study / name).read_text():',
+        'if False:',
+        TEST + ["tests/test_agents.py", "-k", "mining_to_summary"], "not committed"),
+    'task with useless tests accepted': (
+        'evidence/agents/mine.py', 'if code in (0, 124):',
+        'if False:',
+        TEST + ["tests/test_agents.py", "-k", "useless_tests"], "useless_tests"),
+    'open network for the agent': (
+        'evidence/agents/sandbox.py', 'args += ["--network", NETWORK, ',
+        'args += [',
+        TEST + ["tests/test_agents.py", "-k", "docker_command"], "docker_command"),
     "summary treats runs as independent": (
         "scripts/summarise.py", "    n = len(values)\n", "    n = 3 * len(values)\n",
         TEST + ["tests/test_summarise.py"], "test_interval_width_follows_tasks"),

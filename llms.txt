@@ -40,6 +40,7 @@ Licence: LicenseRef-MITNC-1.0 (see LICENSE); templates/ is MIT. No rights are gr
 - [Isolation demonstration](evidence/isolation/README.md): shared database against one per worktree, on a workload built to collide
 - [Isolation design](evidence/isolation/DESIGN.md): written before the counted run
 - [Agent protocol](evidence/PROTOCOL.md): blocking checks against prose, and a fresh verifier, with Claude Code; no runs yet
+- [Agent runner](evidence/agents/README.md): commands to run that protocol in containers
 
 ## For editors
 - [AGENTS.md](AGENTS.md): rules for changing this repository, and the check behind each

@@ -72,7 +72,8 @@ def linked(root, page):
 
 def pages(root):
     """Everything a reader should find through the index."""
-    return [p for p in files(root, "*.md") if p != root / "README.md"]
+    study = root / "evidence/agents/study"  # written by bench.py plan
+    return [p for p in files(root, "*.md") if p != root / "README.md" and study not in p.parents]
 
 
 @check("links")

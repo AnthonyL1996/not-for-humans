@@ -9,7 +9,7 @@
 
 It is for developers who already use coding agents and want fewer bad changes, or who want to go from one agent to a few.
 
-**Not measured yet:** whether this method makes agents better. We have no measured result about it. The [protocol](evidence/PROTOCOL.md) for that is ready.
+**Not measured yet:** whether this method makes agents better. We have no measured result about it. The [protocol](evidence/PROTOCOL.md) and the [runner](evidence/agents/README.md) for that are ready.
 
 Last verified: 2026-12-27. Each page has its own date.
 
@@ -51,7 +51,7 @@ Last verified: 2026-12-27. Each page has its own date.
 | **03 Outer loop** | [Seven patterns](03-outer-loop-orchestration/7-orchestration-patterns.md), [escalation ladder](03-outer-loop-orchestration/coordination-tax-ladder.md), [parallel agents](03-outer-loop-orchestration/running-parallel-agents.md), [delegation](03-outer-loop-orchestration/verbatim-delegation.md), [stop rules](03-outer-loop-orchestration/loops-and-stop-rules.md), [when not to use agents](03-outer-loop-orchestration/when-not-to-use-agents.md) |
 | **04 Workflows** | [Software](04-workflows/software-development.md), [data science](04-workflows/data-science.md), [research](04-workflows/research.md), [LLM evals](04-workflows/llm-analysis-and-evals.md) |
 | **Reuse** | [Audit prompts](prompts/maintenance-audits.md), [AGENTS.md template](templates/AGENTS.md.template), [parallel example](examples/parallel/README.md) |
-| **Evidence** | [Status](evidence/README.md), [isolation demonstration](evidence/isolation/README.md) ([design](evidence/isolation/DESIGN.md)), [agent protocol](evidence/PROTOCOL.md) |
+| **Evidence** | [Status](evidence/README.md), [isolation demonstration](evidence/isolation/README.md) ([design](evidence/isolation/DESIGN.md)), [agent protocol](evidence/PROTOCOL.md), [agent runner](evidence/agents/README.md) |
 
 Agents start at [llms.txt](llms.txt). Editing rules are in [AGENTS.md](AGENTS.md).
 
