@@ -497,7 +497,9 @@ def cmd_preflight(b, a):
             check("the model API is reachable", answer("api.anthropic.com") == "200", answer("api.anthropic.com"))
     result, requests, hook, log = probe(b, name, [{"text": "done"}], ["test -e never", "true"], 1)
     first = requests[0] if requests else {}
-    names = sorted(t.get("name", "?") for t in first.get("tools", []))
+    # Newer models get an inert, deferred entry that they are told never to call. Any other extra tool is a failure.
+    names = sorted(t.get("name", "?") for t in first.get("tools", [])
+                   if not (t.get("name") == "DeferredToolPlaceholder" and t.get("defer_loading") is True))
     check("Claude Code runs against the fake API", bool(result and requests), log[-400:])
     check(f"tools are exactly {agent.TOOLS}", names == sorted(agent.TOOLS.split(",")), f"got {names}")
     check("a failing check blocks the end of a -p run", hook.count("blocked") >= 2 and len(requests) >= 2,
