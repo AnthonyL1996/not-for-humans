@@ -6,6 +6,7 @@ of Claude Code 2.1.358; tests/test_agents_cli.py checks the real program.
 import json
 import os
 import pathlib
+import shutil
 import subprocess
 import sys
 
@@ -16,8 +17,9 @@ sys.path.insert(0, str(ROOT / "evidence/agents"))
 import agent  # noqa: E402
 import bench  # noqa: E402
 import mine  # noqa: E402
+import money  # noqa: E402
 import trees  # noqa: E402
-from sandbox import Docker, Host  # noqa: E402
+from sandbox import Docker, Host, Trouble  # noqa: E402
 
 STUB = r'''#!/usr/bin/env python3
 import json, os, pathlib, subprocess, sys, uuid
@@ -45,10 +47,13 @@ if hooks and not step.get("error"):
         subprocess.run(command, shell=True, stdin=subprocess.DEVNULL, capture_output=True)
 if step.get("say"):
     print(step["say"], file=sys.stderr)
-cost = step.get("cost", 0.5) * (0.2 if kind == "verifier" else 1)
+seen = BOX / ("session-" + (opt("--resume") or str(uuid.uuid4())))  # a resumed session reports its whole cost
+calls = int(seen.read_text()) + 1 if seen.exists() else 1
+seen.write_text(str(calls))
+cost = step.get("cost", 0.5) * (0.2 if kind == "verifier" else 1) * calls
 out = {"type": "result", "subtype": "success", "is_error": False, "api_error_status": None, "terminal_reason": "completed",
-       "session_id": opt("--resume") or str(uuid.uuid4()), "total_cost_usd": cost, "result": "done",
-       "modelUsage": {opt("--model"): {"inputTokens": 100, "outputTokens": 10, "cacheReadInputTokens": 50,
+       "session_id": seen.name[8:], "total_cost_usd": cost, "result": "done",
+       "modelUsage": {opt("--model"): {"inputTokens": 100 * calls, "outputTokens": 10, "cacheReadInputTokens": 50,
                                        "cacheCreationInputTokens": 0}}}
 if kind == "verifier":
     out["structured_output"] = step.get("verdict", {"approved": True, "problems": ""})
@@ -107,10 +112,12 @@ class Lab:
     def plan(self, *steps):
         (self.box / "plan.json").write_text(json.dumps(steps))
 
+    def sandbox(self):
+        return Host("0.0.0", f"{self.box}:{os.environ['PATH']}")
+
     def go(self, *args):
-        sandbox = Host("0.0.0", f"{self.box}:{os.environ['PATH']}")
         return bench.main(["--work", str(self.tmp / "work"), "--study", str(self.study), *args],
-                          sandbox=sandbox, config=self.config, projects=self.projects)
+                          sandbox=self.sandbox(), config=self.config, projects=self.projects)
 
     def calls(self):
         path = self.box / "calls"
@@ -120,13 +127,19 @@ class Lab:
         return [r for p in sorted((self.tmp / "work/runs").glob("*/record.json"))
                 for r in [json.loads(p.read_text())] if r["phase"] == phase]
 
+    def ledger(self):
+        return money.Ledger(self.tmp / "work/ledger.jsonl")
+
     def commit(self):
         trees.git("add", "-A", cwd=self.tmp / "publish")
         trees.git("commit", "-q", "-m", "plan", cwd=self.tmp / "publish")
 
 
+MINED = {}
+
+
 @pytest.fixture
-def lab(tmp_path, monkeypatch):
+def lab(tmp_path, tmp_path_factory, monkeypatch):
     monkeypatch.setenv("CLAUDE_CODE_OAUTH_TOKEN", TOKEN)
     monkeypatch.setenv("ANTHROPIC_API_KEY", "must-not-be-used")
     monkeypatch.setattr(mine, "github", lambda path: None)
@@ -136,11 +149,15 @@ def lab(tmp_path, monkeypatch):
 
     def make(changes=1, mined=True, **config):
         made = Lab(tmp_path, changes, **config)
-        if mined:
+        if mined and changes in MINED:
+            shutil.copytree(MINED[changes], tmp_path / "work")
+        elif mined:
             for name in made.projects:
                 assert made.go("mine", name, "--since", "2020-01-01") == 0
             for t in (tmp_path / "work/tasks").glob("*/task.json"):
                 assert made.go("approve", t.parent.name) == 0
+            MINED[changes] = tmp_path_factory.mktemp("mined") / "work"  # the same every time: fixed dates and content
+            shutil.copytree(tmp_path / "work", MINED[changes])
         return made
     return make
 
@@ -256,18 +273,18 @@ def test_verifier_is_fresh_and_its_problems_go_back(lab):
     assert mine_[1]["env"]["CLAUDE_CONFIG_DIR"] != mine_[0]["env"]["CLAUDE_CONFIG_DIR"]
     assert "f0 IS STILL WRONG" in mine_[2]["prompt"]
     record = next(r for r in x.records() if r["setup"] == "verifier")
-    assert record["cost_usd"] == pytest.approx(0.2 + 0.04 + 0.04), "a resumed session reports its total, not an extra"
+    assert record["cost_usd"] == pytest.approx(3 * 0.2 + 2 * 0.04), "each call once, though a resumed session reports its total"
 
 
 # --- money -------------------------------------------------------------------------------
 def test_total_cap_stops_before_a_run_that_could_pass_it(lab, capfd):
-    x = lab(total_cap_usd=12.0)
+    x = lab(total_cap_usd=9.0)
     x.plan({"cost": 0.5})
     assert x.go("pilot") == 0
     out = capfd.readouterr().out
     assert "STOP" in out
     spent = sum(r["cost_usd"] for r in x.records())
-    assert len(x.records()) == 4 and spent + 4 * 2 * agent.OVERSHOOT > 12
+    assert len(x.records()) == 4 and spent <= 9 < spent + 4 * 2
 
 
 def test_cut_off_run_is_charged_at_the_cap_and_tried_again(lab):
@@ -276,6 +293,9 @@ def test_cut_off_run_is_charged_at_the_cap_and_tried_again(lab):
     path = next((x.tmp / "work/runs").glob("pilot-*-baseline-r1-a1/record.json"))
     r = json.loads(path.read_text())
     path.write_text(json.dumps(dict(r, status="started", cost_usd=0)))
+    book = x.ledger().path  # as if power was lost before the call was settled
+    book.write_text("".join(line for line in book.read_text().splitlines(True)
+                            if not (r["run_id"] in line and '"settle"' in line)))
     n = len(x.calls())
     assert x.go("pilot") == 0 and len(x.calls()) == n + 1
     again = [q for q in x.records() if (q["task_id"], q["setup"]) == (r["task_id"], "baseline")]
@@ -288,6 +308,7 @@ def test_unknown_cost_counts_as_the_cap(lab):
     x.plan({"error": {"type": "nonsense"}})
     x.go("pilot")
     assert x.records()[0]["cost_usd"] == 2.0 and x.records()[0]["status"] == "infra_error"
+    assert len(x.records()) == 1, "it must not go on spending blindly"
 
 
 # --- outcomes ----------------------------------------------------------------------------
@@ -299,7 +320,7 @@ def test_unknown_cost_counts_as_the_cap(lab):
     ({"is_error": True, "subtype": "error_max_budget_usd"}, False, ("budget_exhausted", False)),
     ({"is_error": True, "subtype": "error_during_execution"}, False, ("agent_error", False)),
     ({}, True, ("timeout", False)),
-    (None, False, ("infra_error", False)),
+    (None, False, ("infra_error", True)),
 ])
 def test_how_results_are_read(result, late, expected):
     full = None if result is None else {"type": "result", "subtype": "success", "is_error": False, **result}
@@ -414,3 +435,86 @@ def test_docker_command_gives_away_no_secret_and_no_open_network(monkeypatch):
 def test_private_data_stays_out_of_the_repository(capfd):
     assert bench.main(["--work", str(ROOT / "evidence/x"), "status"], sandbox=Host("0"), config={}, projects={"a": 1}) == 1
     assert "outside this repository" in capfd.readouterr().err
+
+
+# --- review round: money ------------------------------------------------------------------
+USED = {"modelUsage": {"stub-model": {"inputTokens": 900, "outputTokens": 90}}}
+
+
+@pytest.mark.parametrize("cost", [0, None, "nan", -1])
+def test_tokens_without_a_price_are_charged_at_the_cap_and_stop_the_queue(lab, cost, capfd):
+    x = lab()
+    x.plan({"error": {"total_cost_usd": cost}})
+    assert x.go("pilot") == 0
+    assert "PAUSED" in capfd.readouterr().out
+    r, = x.records()
+    assert (r["status"], r["cost_usd"]) == ("infra_error", 2.0)
+    assert x.ledger().spent() == 2.0
+
+
+@pytest.mark.parametrize("result, expected", [
+    ({"subtype": "error_during_execution", "is_error": True, "total_cost_usd": 0, "modelUsage": {}}, ("infra_error", True, 0)),
+    (dict(LIMIT, total_cost_usd=0), ("infra_error", True, 0)),
+    ({"total_cost_usd": 0, "modelUsage": {}}, ("infra_error", True, 2.0)),
+    ({"total_cost_usd": 0, "modelUsage": {}, "num_turns": 4, "is_error": True}, ("infra_error", True, 2.0)),
+    ({"total_cost_usd": 0.3, **USED}, ("completed", False, 0.3)),
+    ({"total_cost_usd": 0.1, "modelUsage": {"stub-model": {"inputTokens": 5, "costUSD": 0.4}}}, ("completed", False, 0.4)),
+    (None, ("infra_error", True, 2.0)),
+])
+def test_price_of_a_call(result, expected):
+    full = None if result is None else {"type": "result", "subtype": "success", "is_error": False, **result}
+    assert agent.settle(full, False, 2.0, 0.0, 0) == pytest.approx(expected)
+
+
+def test_resumed_session_without_new_cost_is_unknown():
+    result = {"type": "result", "subtype": "success", "is_error": False, "total_cost_usd": 0.5, **USED}
+    assert agent.settle(result, False, 1.0, 0.5, 100)[1:] == (True, 1.0)
+    assert agent.settle(dict(result, total_cost_usd=0.7), False, 1.0, 0.5, 100)[1:] == (False, pytest.approx(0.2))
+
+
+def test_cap_is_reserved_on_disk_before_the_call(lab):
+    x = lab()
+    x.plan({"shell": f"cp {x.tmp}/work/ledger.jsonl {x.box}/seen-$$"})
+    assert x.go("pilot") == 0
+    last = [json.loads(p.read_text().splitlines()[-1]) for p in x.box.glob("seen-*")]
+    assert len(last) >= 12 and all(e["event"] == "reserve" and e["usd"] > 0 for e in last)
+    assert x.ledger().open() == 0
+
+
+def test_ledger_survives_a_torn_line_and_refuses_damage(tmp_path):
+    book = money.Ledger(tmp_path / "l")
+    with book.call("a", 2.0) as call:
+        call.charge(0.5)
+    with open(tmp_path / "l", "a") as f:
+        f.write('{"event": "reser')
+    book = money.Ledger(tmp_path / "l")
+    assert book.spent() == 0.5
+    with pytest.raises(KeyboardInterrupt):
+        with book.call("b", 1.0):
+            raise KeyboardInterrupt
+    assert money.Ledger(tmp_path / "l").spent() == 1.5, "a cut-off call counts at its cap"
+    text = (tmp_path / "l").read_text().splitlines()
+    (tmp_path / "l").write_text("\n".join(["garbage", *text]) + "\n")
+    with pytest.raises(Trouble):
+        money.Ledger(tmp_path / "l")
+
+
+def test_other_work_folder_is_pointed_out(lab, capfd, monkeypatch):
+    x = lab()
+    monkeypatch.setattr(bench, "DEFAULT_WORK", x.tmp / "usual")
+    with money.Ledger(x.tmp / "usual/ledger.jsonl").call("a", 2.0) as call:
+        call.charge(1.25)
+    assert x.go("pilot") == 0
+    assert "USD 1.25" in capfd.readouterr().out
+
+
+def test_live_preflight_fails_without_a_price(lab, capfd):
+    x = lab(mined=False)
+    x.plan({"error": {"total_cost_usd": 0}})
+    results = {}
+    b = bench.Bench(x.tmp / "work", x.study, sandbox=x.sandbox(), config=x.config, projects=x.projects)
+    bench.live(b, "alpha", lambda label, good, hint="": results.update({label: good}))
+    assert results["the call has a price"] is False and b.ledger.spent() == 0.25
+    x.plan({"cost": 0.01})
+    bench.live(b, "alpha", lambda label, good, hint="": results.update({label: good}))
+    assert results["the call has a price"] is True and b.ledger.spent() == pytest.approx(0.26)

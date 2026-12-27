@@ -1,5 +1,6 @@
 """One counted run: which rules a setup gets, how Claude Code is called, and how its answer is read."""
 import json
+import math
 import pathlib
 import re
 import shlex
@@ -9,7 +10,6 @@ from sandbox import QUIET
 
 SETUPS = ("baseline", "checks", "prompt", "verifier")
 TOOLS = "Bash,Read,Edit,Write"  # no web tools, no subagents, no skills
-OVERSHOOT = 1.25  # --max-budget-usd stops after the call that crosses the cap, so keep room for it
 SHARE, VERIFY_SHARE, ROUNDS = 0.70, 0.15, 2  # verifier setup: builder first, then verifier, at most two rounds
 STOP = re.compile(r"hit your .*limit|usage limit|credits? (required|ran out)|out of usage|credit balance|spend limit"
                   r"|authenticat|log ?in|api key|not signed in", re.I)
@@ -86,7 +86,7 @@ def classify(result, timed_out):
     if timed_out:
         return "timeout", False
     if result is None:
-        return "infra_error", False
+        return "infra_error", True
     if result.get("subtype") == "error_max_budget_usd":
         return "budget_exhausted", False
     if result.get("is_error"):
@@ -97,13 +97,49 @@ def classify(result, timed_out):
     return "completed", False
 
 
+def count(usage):
+    """All tokens, and those read from the cache."""
+    keys = ("inputTokens", "outputTokens", "cacheReadInputTokens", "cacheCreationInputTokens")
+    return (sum(int(u.get(k) or 0) for u in usage.values() for k in keys),
+            sum(int(u.get("cacheReadInputTokens") or 0) for u in usage.values()))
+
+
+def amount(value):
+    try:
+        value = float(value)
+    except (TypeError, ValueError):
+        return 0.0
+    return value if math.isfinite(value) and value > 0 else 0.0
+
+
+def settle(result, timed_out, usd, before, tokens_before):
+    """(status, stop?, what this call is charged). Without a believable price, that is its cap.
+
+    A resumed call reports the whole session, so `before` and `tokens_before` are taken off.
+    """
+    status, stop = classify(result, timed_out)
+    if result is None:
+        return status, stop, usd
+    usage = result.get("modelUsage") or {}
+    price = max(amount(result.get("total_cost_usd")), sum(amount(u.get("costUSD")) for u in usage.values())) - before
+    if price > 1e-9:
+        return status, stop, price
+    plain = result.get("usage") or {}
+    worked = count(usage)[0] > tokens_before or (result.get("num_turns") or 0) > 1 or any(
+        plain.get(k) for k in ("input_tokens", "output_tokens"))
+    if worked or status == "completed":
+        return "infra_error", True, usd  # work without a price: the cap would never bite
+    return "infra_error", True, 0.0  # nothing happened, for example no login
+
+
 class Session:
     """Calls of `claude -p`. A resumed call reports the whole session, so only the last figures count."""
 
-    def __init__(self, sandbox, config, project, tree, run_dir, bench, secret, deadline):
+    def __init__(self, sandbox, config, project, tree, run_dir, bench, secret, deadline, ledger, label):
         self.sandbox, self.config, self.project, self.tree = sandbox, config, project, tree
         self.run_dir, self.bench, self.secret, self.deadline = run_dir, bench, secret, deadline
-        self.id, self.cost, self.usage, self.unknown = None, 0.0, {}, 0.0
+        self.ledger, self.label = ledger, label
+        self.id, self.cost, self.reported, self.usage, self.unpriced = None, 0.0, 0.0, {}, False
         self.home = pathlib.Path(run_dir) / "home"
         self.home.mkdir(parents=True, exist_ok=True)
 
@@ -111,19 +147,21 @@ class Session:
         s, home = self.sandbox, getattr(self.sandbox, "home", self.home)
         env = dict(QUIET, CLAUDE_CONFIG_DIR=f"{home}/.claude")
         env.update(self.config.get("env", {}))
-        code, out, err, late = s.run(
-            self.project, arguments(self.config, usd, getattr(s, "bench", self.bench), self.id, schema), self.tree,
-            self.deadline, stdin=prompt, home=self.home, bench=self.bench, secret=self.secret, env=env, network=True)
+        command = arguments(self.config, usd, getattr(s, "bench", self.bench), self.id, schema)
+        with self.ledger.call(f"{self.label}/{name}", usd) as call:
+            code, out, err, late = s.run(self.project, command, self.tree, self.deadline, stdin=prompt, home=self.home,
+                                         bench=self.bench, secret=self.secret, env=env, network=True)
+            result = read_result(out)
+            status, stop, charge = settle(result, late, usd, self.reported, count(self.usage)[0])
+            call.charge(charge)
         log = pathlib.Path(self.run_dir) / f"{name}.json"
         log.write_text(SECRET.sub("[redacted]", out + ("\n" + err if err else "")))
-        result = read_result(out)
-        status, stop = classify(result, late)
+        self.cost += charge
         if result:
             self.id = result.get("session_id") or self.id
-            self.cost = max(self.cost, float(result.get("total_cost_usd") or 0))
+            self.reported = max(self.reported, amount(result.get("total_cost_usd")))
             self.usage = result.get("modelUsage") or self.usage
-        else:
-            self.unknown += usd  # we do not know what it spent, so assume the most
+        self.unpriced = self.unpriced or (charge == usd and status == "infra_error")
         if status == "completed" and not self.model_ok():
             status, stop = "infra_error", True
         return status, stop, result or {}
@@ -133,13 +171,7 @@ class Session:
         return any(want in (name, use.get("canonicalModel")) for name, use in self.usage.items())
 
 
-def tokens(sessions):
-    keys = ("inputTokens", "outputTokens", "cacheReadInputTokens", "cacheCreationInputTokens")
-    uses = [u for s in sessions for u in s.usage.values()]
-    return sum(int(u.get(k) or 0) for u in uses for k in keys), sum(int(u.get("cacheReadInputTokens") or 0) for u in uses)
-
-
-def run_setup(sandbox, store, config, name, project, task, setup, cap, run_dir, secret):
+def run_setup(sandbox, store, config, name, project, task, setup, cap, run_dir, secret, ledger):
     """Run one setup on one task. Returns the outcome and the tree the agent left."""
     run_dir = pathlib.Path(run_dir)
     checks = project["checks"]
@@ -149,13 +181,13 @@ def run_setup(sandbox, store, config, name, project, task, setup, cap, run_dir, 
     home = run_dir / "home"
     write_bench(bench, setup, checks, getattr(sandbox, "bench", bench), getattr(sandbox, "work", tree),
                 getattr(sandbox, "home", home))
-    builder = Session(sandbox, config, name, tree, run_dir, bench, secret, config["timeout"])
+    builder = Session(sandbox, config, name, tree, run_dir, bench, secret, config["timeout"], ledger, run_dir.name)
     sessions, notes = [builder], []
     prompt = task["instruction"] + TASK_END
     status, stop, _ = builder.ask(prompt, cap * (SHARE if setup == "verifier" else 1), "builder")
 
     def spent():
-        return sum(s.cost + s.unknown for s in sessions)
+        return sum(s.cost for s in sessions)
 
     for n in range(1, ROUNDS + 1):
         if setup != "verifier" or status != "completed":
@@ -167,7 +199,8 @@ def run_setup(sandbox, store, config, name, project, task, setup, cap, run_dir, 
         done = store.snapshot(tree, start)
         copy = run_dir / f"verify-{n}"
         trees.checkout(store, project, {p: e for p, e in done.items() if p not in project["links"]}, copy)
-        other = Session(sandbox, config, name, copy, run_dir / f"verifier-{n}", bench, secret, config["timeout"])
+        other = Session(sandbox, config, name, copy, run_dir / f"verifier-{n}", bench, secret, config["timeout"],
+                        ledger, f"{run_dir.name}/verifier-{n}")
         sessions.append(other)
         verdict, halt, answer = other.ask(verifier_prompt(store, project, task, start, done), room, "verifier", VERDICT)
         if verdict == "infra_error":
@@ -189,13 +222,13 @@ def run_setup(sandbox, store, config, name, project, task, setup, cap, run_dir, 
     cost = spent()
     if status != "infra_error" and cost > cap:
         status = "budget_exhausted"  # the same rule for every setup
-    if any(s.unknown for s in sessions):
-        notes.append("cost of a call unknown, counted at its cap")
+    if any(s.unpriced for s in sessions):
+        notes.append("a call without a price, charged at its cap")
     hook = home / "hook.log"
     if hook.exists():
         lines = hook.read_text(errors="replace").split()
         notes.append(f"stop hook blocked {lines.count('blocked')}, passed {lines.count('passed')}")
-    total, cached = tokens(sessions)
+    total, cached = map(sum, zip(*(count(s.usage) for s in sessions)))
     return {"status": status, "stop": stop, "cost_usd": round(cost, 6), "tokens": total, "tokens_cached": cached,
             "notes": "; ".join(notes)}, start, store.snapshot(tree, start)
 

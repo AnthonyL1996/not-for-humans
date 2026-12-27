@@ -30,12 +30,14 @@ REPO = HERE.parent.parent
 sys.path[:0] = [str(HERE), str(REPO / "scripts")]
 import agent  # noqa: E402
 import mine  # noqa: E402
+import money  # noqa: E402
 import power  # noqa: E402
 import trees  # noqa: E402
 from sandbox import PROXY, Docker, Host, Trouble  # noqa: E402
 
 ATTEMPTS = 3
 GAVE_UP = 3  # stop after this many faults in a row
+DEFAULT_WORK = pathlib.Path("~/nfh-bench").expanduser()
 
 
 def read(path):
@@ -63,6 +65,7 @@ class Bench:
         self.projects = projects or read(HERE / "projects.json")
         self.sandbox = sandbox or Docker(self.config["claude_version"])
         self.work.mkdir(parents=True, exist_ok=True)
+        self.ledger = money.Ledger(self.work / "ledger.jsonl")
 
     # --- parts ---------------------------------------------------------------------------
     @property
@@ -71,8 +74,17 @@ class Bench:
         return {"subscription": "CLAUDE_CODE_OAUTH_TOKEN", "api": "ANTHROPIC_API_KEY"}[self.auth]
 
     def need_secret(self):
+        """Before anything paid: a login, and a word about ledgers that this one does not see."""
         if not os.environ.get(self.secret):
             raise Trouble(f"{self.secret} is not set in this terminal. See README.md, step 2.")
+        print(f"ledger: {self.ledger.path}, USD {self.spent():.2f} of {self.config['total_cap_usd']:.0f} spent or reserved")
+        if self.work != DEFAULT_WORK.resolve():
+            usual = money.Ledger(DEFAULT_WORK / "ledger.jsonl").spent()
+            print(f"WARNING: this is not the usual folder. Each --work folder has its own ledger and its own limit; "
+                  f"{DEFAULT_WORK} has USD {usual:.2f} on it.")
+
+    def allows(self, usd):
+        return self.spent() + usd <= self.config["total_cap_usd"] + 1e-9
 
     def store(self, name, update=False):
         path = self.work / "repos" / f"{name}.git"
@@ -98,9 +110,8 @@ class Bench:
         return [r for r in out if phase in (None, r["phase"])]
 
     def spent(self):
-        """Everything so far. A run that started and never reported counts at the most it could cost."""
-        live = sum(read(p)["cost_usd"] for p in self.work.glob("live-*.json"))
-        return live + sum(r["cost_usd"] if r["status"] != "started" else r["reserved"] for r in self.records())
+        """Everything so far. A call that started and never reported counts at its cap."""
+        return self.ledger.spent()
 
     def build(self, name):
         if self.sandbox.has_image(name):
@@ -129,28 +140,27 @@ class Bench:
                 yield task, repeat, todo
 
     def recover(self):
-        """A run that was cut off (power, Ctrl-C) is a fault, and its cost is unknown: count the cap."""
+        """A run that was cut off (power, Ctrl-C) is a fault, and its cost is unknown: its open call counts at the cap."""
         for r in self.records():
             if r["status"] == "started":
-                r.update(status="infra_error", cost_usd=r["budget_usd"], tokens=0, tokens_cached=0, wall_seconds=0,
-                         notes="cut off; cost unknown, counted at the cap")
+                r.update(status="infra_error", cost_usd=round(self.ledger.spent(r["run_id"] + "/"), 6), tokens=0,
+                         tokens_cached=0, wall_seconds=0, notes="cut off; an open call is charged at its cap")
                 write(self.work / "runs" / r["run_id"] / "record.json", r)
 
     def execute(self, blocks, phase, cap):
         tasks, faults, limit = self.tasks(), 0, self.config["total_cap_usd"]
-        worst = cap * agent.OVERSHOOT
         self.recover()
         for task_id, repeat, todo in list(self.outstanding(blocks, phase)):
             task = tasks[task_id]
             if not task["approved"]:
                 raise Trouble(f"{task_id} is not approved, or its instruction changed. Run: bench.py approve {task_id}")
-            if self.spent() + worst * len(todo) > limit:
+            if not self.allows(cap * len(todo)):
                 print(f"STOP: USD {self.spent():.2f} spent. The next block could pass USD {limit:.0f}.")
                 return False
             name, project = task["project"], self.projects[task["project"]]
             self.sandbox.open_network(name)
             for setup, attempt in todo:
-                if self.spent() + worst > limit:
+                if not self.allows(cap):
                     print(f"STOP: USD {self.spent():.2f} spent. The next run could pass USD {limit:.0f}.")
                     return False
                 run_id = f"{phase}-{task_id}-{setup}-r{repeat}-a{attempt}"
@@ -159,14 +169,15 @@ class Bench:
                     shutil.rmtree(folder)
                 record = {"run_id": run_id, "phase": phase, "task_id": task_id, "origin": task["origin"],
                           "setup": setup, "repeat": repeat, "attempt": attempt, "status": "started",
-                          "budget_usd": cap, "reserved": worst, "base_sha": task["base"],
+                          "budget_usd": cap, "base_sha": task["base"],
                           "model": self.config["model"], "agent_version": self.config["claude_version"],
                           "effort": self.config["effort"], "started": now()}
                 write(folder / "record.json", record)
                 print(f"{now()} {run_id} ...", end=" ", flush=True)
                 began = datetime.datetime.now()
                 outcome, start, end = agent.run_setup(
-                    self.sandbox, self.store(name), self.config, name, project, task, setup, cap, folder, self.secret)
+                    self.sandbox, self.store(name), self.config, name, project, task, setup, cap, folder, self.secret,
+                    self.ledger)
                 stop = outcome.pop("stop")
                 record.update(outcome, wall_seconds=round((datetime.datetime.now() - began).total_seconds(), 1))
                 files = trees.changed(project, start, end)
@@ -286,8 +297,7 @@ def cmd_pilot(b, a):
             raise Trouble(f"the pilot needs an approved task from 3 projects, found: {', '.join(chosen) or 'none'}")
         write(path, {"tasks": list(chosen.values())[:3], "cap": b.config["run_cap_usd"]})
     pilot = read(path)
-    worst = 12 * pilot["cap"] * agent.OVERSHOOT
-    print(f"12 runs of at most USD {pilot['cap']:.2f} each; worst case about USD {worst:.0f}. They never count.")
+    print(f"12 runs, capped at USD {pilot['cap']:.2f} each, so about USD {12 * pilot['cap']:.0f} at most. They never count.")
     if b.execute([(t, 1, list(agent.SETUPS)) for t in pilot["tasks"]], "pilot", pilot["cap"]):
         print("Pilot finished. Next: bench.py grade, then bench.py plan")
 
@@ -526,18 +536,28 @@ def cmd_preflight(b, a):
         print("All free checks passed. Next: bench.py preflight --live (one paid call, a few cents)")
         return
     b.need_secret()
-    result, _, hook, log = probe(b, name, None, ['test "$(cat "$HOME/hook.log" | wc -l)" -ge 1'], 0.25, secret=b.secret,
-                                 prompt="Reply with the single word ready. Use no tools.")
-    write(b.work / f"live-{stamp()}.json", {"cost_usd": float((result or {}).get("total_cost_usd") or 0.25)})
-    status = agent.classify(result, False)[0]
+    live(b, name, check)
+    if failed:
+        raise Trouble(f"{len(failed)} checks failed")
+
+
+def live(b, name, check):
+    """One tiny real call: login, model, hook and price."""
+    if not b.allows(0.25):
+        raise Trouble("the ledger has no room for a USD 0.25 call")
+    with b.ledger.call("live", 0.25) as call:
+        result, _, hook, log = probe(b, name, None, ['test "$(cat "$HOME/hook.log" | wc -l)" -ge 1'], 0.25, secret=b.secret,
+                                     prompt="Reply with the single word ready. Use no tools.")
+        status, _, charge = agent.settle(result, False, 0.25, 0.0, 0)
+        call.charge(charge)
+    check("the call has a price", agent.amount((result or {}).get("total_cost_usd")) > 0,
+          "without a price the spending cap cannot work; do not start")
     check("one real call", status == "completed", agent.SECRET.sub("[redacted]", log[-600:]))
     check("the hook blocked once and the run went on", hook[:2] == ["blocked", "passed"], str(hook))
     used = (result or {}).get("modelUsage") or {}
     check(f"it used {b.config['model']}", any(b.config["model"] in (k, v.get("canonicalModel")) for k, v in used.items()),
           f"used {list(used)}")
-    print(f"USD {float((result or {}).get('total_cost_usd') or 0):.3f}")
-    if failed:
-        raise Trouble(f"{len(failed)} checks failed")
+    print(f"USD {charge:.3f} charged to the ledger")
 
 
 def main(argv=None, **injected):
