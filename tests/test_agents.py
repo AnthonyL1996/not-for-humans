@@ -3,12 +3,14 @@
 Costs and outcomes in this file are SYNTHETIC. The stub imitates the result format
 of Claude Code 2.1.358; tests/test_agents_cli.py checks the real program.
 """
+import base64
 import json
 import os
 import pathlib
 import shutil
 import subprocess
 import sys
+import zlib
 
 import pytest
 
@@ -16,6 +18,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "evidence/agents"))
 import agent  # noqa: E402
 import bench  # noqa: E402
+import guard  # noqa: E402
 import mine  # noqa: E402
 import money  # noqa: E402
 import trees  # noqa: E402
@@ -429,6 +432,10 @@ def test_docker_command_gives_away_no_secret_and_no_open_network(monkeypatch):
     assert "sk-ant" not in text and "-e CLAUDE_CODE_OAUTH_TOKEN " in text
     assert "--network nfh-bench " in text and "/b:/bench:ro" in text and "--cap-drop ALL" in text
     assert "docker.sock" not in text and "--privileged" not in text
+    held = Docker("1", gateway=True)
+    env, secret = held.login("ANTHROPIC_API_KEY")
+    c = " ".join(held.command("p", ["claude"], "/t", secret=secret, env=env, network=True))
+    assert "-e ANTHROPIC_API_KEY " not in c and "ANTHROPIC_API_KEY=held-by-the-gateway" in c and "HTTPS_PROXY" not in c
     assert "--network none" in " ".join(Docker("1").command("p", ["sh"], "/t"))
 
 
@@ -518,3 +525,78 @@ def test_live_preflight_fails_without_a_price(lab, capfd):
     x.plan({"cost": 0.01})
     bench.live(b, "alpha", lambda label, good, hint="": results.update({label: good}))
     assert results["the call has a price"] is True and b.ledger.spent() == pytest.approx(0.26)
+
+
+# --- review round: the login -------------------------------------------------------------
+def forms(token):
+    raw = token.encode()
+    yield from (token, base64.b64encode(raw).decode(), base64.b64encode(b"x" + raw).decode(),
+                base64.urlsafe_b64encode(b"xy" + raw + b"\n").decode(), raw.hex(), raw.hex().upper(),
+                "".join(f"%{c:02X}" for c in raw), token.replace("-", "%2D"))
+
+
+@pytest.mark.parametrize("n", range(8))
+def test_guard_finds_and_redacts_encodings(n):
+    form = list(forms(TOKEN))[n]
+    for keep in (guard.Guard(TOKEN), guard.Guard()):  # a scan must work without the token at hand
+        if n == 7 and keep.finds("x") is False and not keep.finds(form):
+            continue  # half-encoded is found only with the token
+        assert keep.finds(f"a {form} b"), form
+        left = keep.redact(f"a {form} b")
+        assert "[redacted]" in left and form[12:30] not in left
+    assert guard.Guard(TOKEN).finds(form)
+    assert not guard.Guard(TOKEN).finds("an ordinary sentence about sk-ant and c2stbmljZQ==")
+
+
+def everything(folder):
+    """Every byte below `folder`, with Git's loose objects unpacked."""
+    for path in folder.rglob("*"):
+        if path.is_file() and not path.is_symlink():
+            data = path.read_bytes()
+            try:
+                yield path, zlib.decompress(data)
+            except zlib.error:
+                yield path, data
+
+
+@pytest.mark.parametrize("shell", [
+    f"echo {TOKEN} > notes.txt", f"printf %s {TOKEN} | base64 -w0 > notes.txt",
+    f"mkdir -m 700 deep; echo {TOKEN} > deep/x; chmod 000 deep/x deep", f"ln -s {TOKEN} link", f"touch {TOKEN}"])
+def test_a_login_in_the_tree_is_never_stored(lab, shell, capfd):
+    x = lab()
+    x.plan({"shell": shell})
+    assert x.go("pilot") == 0
+    out = capfd.readouterr().out
+    assert "SECURITY" in out and "PAUSED" in out
+    r, = x.records()
+    assert r["status"] == "agent_error" and r["cost_usd"] == 0.5 and "not stored" in r["notes"]
+    keep = guard.Guard(TOKEN)
+    assert not [p for p, data in everything(x.tmp / "work") if keep.finds(data) or keep.finds(str(p))]
+    assert x.go("scan") == 0
+
+
+def test_transcripts_are_kept_redacted_and_homes_are_not_kept(lab):
+    x = lab()
+    x.plan({"shell": 'mkdir -p "$CLAUDE_CONFIG_DIR/projects/p"; echo "{\\"env\\": \\"$CLAUDE_CODE_OAUTH_TOKEN\\"}" '
+                     '> "$CLAUDE_CONFIG_DIR/projects/p/s.jsonl"; '
+                     f'ln -s {x.tmp}/up/alpha/calc.py "$CLAUDE_CONFIG_DIR/projects/p/link.jsonl"'})
+    assert x.go("pilot") == 0
+    runs = x.tmp / "work/runs"
+    kept = list(runs.glob("*/transcript-*.jsonl"))
+    assert len(kept) >= 12 and all("[redacted]" in p.read_text() for p in kept)
+    assert not [p for p in runs.rglob("*") if p.is_dir() and p.name in ("home", "tree", "bench", "verify-1")]
+    assert x.go("scan") == 0
+
+
+def test_summarise_refuses_when_the_scan_finds_a_login(lab, capfd):
+    x = lab()
+    (x.study / "note.md").write_text(TOKEN)
+    assert x.go("summarise") == 1
+    out = capfd.readouterr()
+    assert "FOUND" in out.out and "publish nothing" in out.err and TOKEN not in out.out + out.err
+
+
+def test_scan_sees_loose_git_objects(lab):
+    x = lab()
+    trees.Store(x.tmp / "work/repos/alpha.git").blob(TOKEN)
+    assert x.go("scan") == 1

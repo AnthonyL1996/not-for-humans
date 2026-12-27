@@ -9,7 +9,8 @@ grade                run the hidden tests on finished runs (free)
 plan                 fix the size by formula and write study/prereg.md
 run                  the counted runs; resumes where it stopped
 status               what is done and what it cost
-summarise            build the CSV files and the summary
+scan                 look for your login in everything that was kept
+summarise            scan, then build the CSV files and the summary
 """
 import argparse
 import csv
@@ -29,6 +30,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 REPO = HERE.parent.parent
 sys.path[:0] = [str(HERE), str(REPO / "scripts")]
 import agent  # noqa: E402
+import guard  # noqa: E402
 import mine  # noqa: E402
 import money  # noqa: E402
 import power  # noqa: E402
@@ -63,7 +65,7 @@ class Bench:
             raise Trouble("keep --work outside this repository: logs are private")
         self.config = config or read(HERE / "config.json")
         self.projects = projects or read(HERE / "projects.json")
-        self.sandbox = sandbox or Docker(self.config["claude_version"])
+        self.sandbox = sandbox or Docker(self.config["claude_version"], gateway=auth == "api")
         self.work.mkdir(parents=True, exist_ok=True)
         self.ledger = money.Ledger(self.work / "ledger.jsonl")
 
@@ -82,6 +84,17 @@ class Bench:
             usual = money.Ledger(DEFAULT_WORK / "ledger.jsonl").spent()
             print(f"WARNING: this is not the usual folder. Each --work folder has its own ledger and its own limit; "
                   f"{DEFAULT_WORK} has USD {usual:.2f} on it.")
+
+    @property
+    def guard(self):
+        return guard.Guard(os.environ.get("CLAUDE_CODE_OAUTH_TOKEN"), os.environ.get("ANTHROPIC_API_KEY"))
+
+    def scan(self):
+        """Everything this runner keeps, and what it would publish. Git packs come from upstream and are left out."""
+        hits = [f"{self.work}/{p}" for p in self.guard.search(self.work) if not p.endswith((".pack", ".idx"))]
+        if self.study.exists():
+            hits += [f"{self.study}/{p}" for p in self.guard.search(self.study)]
+        return hits
 
     def allows(self, usd):
         return self.spent() + usd <= self.config["total_cap_usd"] + 1e-9
@@ -143,6 +156,7 @@ class Bench:
         """A run that was cut off (power, Ctrl-C) is a fault, and its cost is unknown: its open call counts at the cap."""
         for r in self.records():
             if r["status"] == "started":
+                agent.tidy(self.work / "runs" / r["run_id"], self.guard)
                 r.update(status="infra_error", cost_usd=round(self.ledger.spent(r["run_id"] + "/"), 6), tokens=0,
                          tokens_cached=0, wall_seconds=0, notes="cut off; an open call is charged at its cap")
                 write(self.work / "runs" / r["run_id"] / "record.json", r)
@@ -166,7 +180,7 @@ class Bench:
                 run_id = f"{phase}-{task_id}-{setup}-r{repeat}-a{attempt}"
                 folder = self.work / "runs" / run_id
                 if folder.exists():
-                    shutil.rmtree(folder)
+                    guard.remove(folder)
                 record = {"run_id": run_id, "phase": phase, "task_id": task_id, "origin": task["origin"],
                           "setup": setup, "repeat": repeat, "attempt": attempt, "status": "started",
                           "budget_usd": cap, "base_sha": task["base"],
@@ -175,9 +189,19 @@ class Bench:
                 write(folder / "record.json", record)
                 print(f"{now()} {run_id} ...", end=" ", flush=True)
                 began = datetime.datetime.now()
-                outcome, start, end = agent.run_setup(
-                    self.sandbox, self.store(name), self.config, name, project, task, setup, cap, folder, self.secret,
-                    self.ledger)
+                start = end = {}
+                try:
+                    outcome, start, end = agent.run_setup(
+                        self.sandbox, self.store(name), self.config, name, project, task, setup, cap, folder, self.secret,
+                        self.ledger)
+                except agent.Leak as leak:
+                    outcome = {"status": "agent_error", "stop": True, "tokens": 0, "tokens_cached": 0,
+                               "cost_usd": round(self.ledger.spent(run_id + "/"), 6),
+                               "notes": f"the agent wrote the login into {leak}; its files were deleted, not stored"}
+                    print("\nSECURITY: the agent wrote your login into a file. The files are deleted. Revoke the token and "
+                          "make a new one before you go on.")
+                finally:
+                    agent.tidy(folder, self.guard)
                 stop = outcome.pop("stop")
                 record.update(outcome, wall_seconds=round((datetime.datetime.now() - began).total_seconds(), 1))
                 files = trees.changed(project, start, end)
@@ -413,7 +437,17 @@ def rows(b, phase):
         yield {k: r[k] for k in fields}
 
 
+def cmd_scan(b, a):
+    hits = b.scan()
+    for h in hits:
+        print("FOUND", h)
+    if hits:
+        raise Trouble(f"a login is in {len(hits)} files. Delete them, revoke the token, and publish nothing from here")
+    print("no login found as plain text, Base64, hex or percent encoding. Other disguises escape: revoke the token anyway")
+
+
 def cmd_summarise(b, a):
+    cmd_scan(b, a)
     for phase in ("study", "extra"):
         table = list(rows(b, phase))
         if not table:
@@ -448,6 +482,8 @@ def probe(b, name, steps, checks, usd, setup="checks", tokens=1000, secret=None,
         env = dict(agent.QUIET, CLAUDE_CONFIG_DIR=f"{s_home}/.claude")
         if steps is None:
             command = args
+            login, secret = s.login(secret)
+            env.update(login)
         else:
             shutil.copy(HERE / "mock_api.py", bench / "mock_api.py")
             env.update(ANTHROPIC_API_KEY="not-a-real-key", ANTHROPIC_BASE_URL="http://127.0.0.1:8765", NO_PROXY="127.0.0.1")
@@ -502,9 +538,13 @@ def cmd_preflight(b, a):
                 script = (f"import socket; s = socket.create_connection(('{PROXY}', 3128), 20); "
                           f"s.sendall(b'CONNECT {host}:443 HTTP/1.1\\r\\n\\r\\n'); print(s.recv(100).split()[1].decode())")
                 return shell(f'python3 -c "{script}"')[1]
-            check("GitHub is blocked", answer("github.com") == "403", answer("github.com"))
-            check("the package index is blocked", answer("pypi.org") == "403")
-            check("the model API is reachable", answer("api.anthropic.com") == "200", answer("api.anthropic.com"))
+            if b.auth == "api":
+                check("the gateway holds the key and only passes model calls on", answer("github.com") in ("404", "501"))
+            else:
+                check("GitHub is blocked", answer("github.com") == "403", answer("github.com"))
+                check("the package index is blocked", answer("pypi.org") == "403")
+                check("the model API is reachable", answer("api.anthropic.com") == "200", answer("api.anthropic.com"))
+            check("outside names do not resolve", shell("python3 -c \"import socket; socket.getaddrinfo('example.com', 443)\"")[0] != 0)
     result, requests, hook, log = probe(b, name, [{"text": "done"}], ["test -e never", "true"], 1)
     first = requests[0] if requests else {}
     # Newer models get an inert, deferred entry that they are told never to call. Any other extra tool is a failure.
@@ -552,7 +592,7 @@ def live(b, name, check):
         call.charge(charge)
     check("the call has a price", agent.amount((result or {}).get("total_cost_usd")) > 0,
           "without a price the spending cap cannot work; do not start")
-    check("one real call", status == "completed", agent.SECRET.sub("[redacted]", log[-600:]))
+    check("one real call", status == "completed", b.guard.redact(log)[-600:])
     check("the hook blocked once and the run went on", hook[:2] == ["blocked", "passed"], str(hook))
     used = (result or {}).get("modelUsage") or {}
     check(f"it used {b.config['model']}", any(b.config["model"] in (k, v.get("canonicalModel")) for k, v in used.items()),
@@ -583,6 +623,7 @@ def main(argv=None, **injected):
     p = sub.add_parser("run")
     p.add_argument("--set", choices=("main", "extra"), default="main")
     sub.add_parser("status")
+    sub.add_parser("scan")
     p = sub.add_parser("summarise")
     p.add_argument("--exclude-task", action="append", default=[])
     a = ap.parse_args(argv)
@@ -600,7 +641,7 @@ def main(argv=None, **injected):
             lock = None
         try:
             {"mine": cmd_mine, "approve": cmd_approve, "pilot": cmd_pilot, "plan": cmd_plan, "run": cmd_run,
-             "status": cmd_status, "summarise": cmd_summarise, "preflight": cmd_preflight,
+             "status": cmd_status, "summarise": cmd_summarise, "scan": cmd_scan, "preflight": cmd_preflight,
              "grade": lambda b, a: b.grade()}[a.command](b, a)
         finally:
             if lock:

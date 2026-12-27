@@ -12,7 +12,7 @@ AGENT_FILES = re.compile(r"(^|/)(CLAUDE(\.local)?\.md|AGENTS\.md|GEMINI\.md|\.mc
 JUNK = ["__pycache__/", "*.pyc", ".pytest_cache/", ".hypothesis/", ".ruff_cache/", ".mypy_cache/", "*.egg-info/",
         ".vite/", "node_modules", "node_modules/"]
 SAFE = ["-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null", "-c", "core.quotePath=false",
-        "-c", "protocol.ext.allow=never", "-c", "core.autocrlf=false"]
+        "-c", "protocol.ext.allow=never", "-c", "gc.auto=0", "-c", "maintenance.auto=false", "-c", "core.autocrlf=false"]
 WHO = {"GIT_AUTHOR_NAME": "bench", "GIT_AUTHOR_EMAIL": "bench@example.com", "GIT_AUTHOR_DATE": "2026-01-01T00:00:00Z",
        "GIT_COMMITTER_NAME": "bench", "GIT_COMMITTER_EMAIL": "bench@example.com",
        "GIT_COMMITTER_DATE": "2026-01-01T00:00:00Z"}

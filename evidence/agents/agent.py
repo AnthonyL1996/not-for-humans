@@ -1,10 +1,12 @@
 """One counted run: which rules a setup gets, how Claude Code is called, and how its answer is read."""
 import json
 import math
+import os
 import pathlib
 import re
 import shlex
 
+import guard
 import trees
 from sandbox import QUIET
 
@@ -13,7 +15,6 @@ TOOLS = "Bash,Read,Edit,Write"  # no web tools, no subagents, no skills
 SHARE, VERIFY_SHARE, ROUNDS = 0.70, 0.15, 2  # verifier setup: builder first, then verifier, at most two rounds
 STOP = re.compile(r"hit your .*limit|usage limit|credits? (required|ran out)|out of usage|credit balance|spend limit"
                   r"|authenticat|log ?in|api key|not signed in", re.I)
-SECRET = re.compile(r"sk-ant-[A-Za-z0-9_-]{8,}")
 TASK_END = """
 
 ---
@@ -132,6 +133,10 @@ def settle(result, timed_out, usd, before, tokens_before):
     return "infra_error", True, 0.0  # nothing happened, for example no login
 
 
+class Leak(Exception):
+    """The agent put the login into a file."""
+
+
 class Session:
     """Calls of `claude -p`. A resumed call reports the whole session, so only the last figures count."""
 
@@ -139,6 +144,7 @@ class Session:
         self.sandbox, self.config, self.project, self.tree = sandbox, config, project, tree
         self.run_dir, self.bench, self.secret, self.deadline = run_dir, bench, secret, deadline
         self.ledger, self.label = ledger, label
+        self.keep = guard.Guard(os.environ.get(secret or ""))
         self.id, self.cost, self.reported, self.usage, self.unpriced = None, 0.0, 0.0, {}, False
         self.home = pathlib.Path(run_dir) / "home"
         self.home.mkdir(parents=True, exist_ok=True)
@@ -146,16 +152,18 @@ class Session:
     def ask(self, prompt, usd, name, schema=None):
         s, home = self.sandbox, getattr(self.sandbox, "home", self.home)
         env = dict(QUIET, CLAUDE_CONFIG_DIR=f"{home}/.claude")
+        login, secret = s.login(self.secret)
+        env.update(login)
         env.update(self.config.get("env", {}))
         command = arguments(self.config, usd, getattr(s, "bench", self.bench), self.id, schema)
         with self.ledger.call(f"{self.label}/{name}", usd) as call:
             code, out, err, late = s.run(self.project, command, self.tree, self.deadline, stdin=prompt, home=self.home,
-                                         bench=self.bench, secret=self.secret, env=env, network=True)
+                                         bench=self.bench, secret=secret, env=env, network=True)
             result = read_result(out)
             status, stop, charge = settle(result, late, usd, self.reported, count(self.usage)[0])
             call.charge(charge)
         log = pathlib.Path(self.run_dir) / f"{name}.json"
-        log.write_text(SECRET.sub("[redacted]", out + ("\n" + err if err else "")))
+        log.write_text(self.keep.redact(out + ("\n" + err if err else "")))
         self.cost += charge
         if result:
             self.id = result.get("session_id") or self.id
@@ -186,6 +194,13 @@ def run_setup(sandbox, store, config, name, project, task, setup, cap, run_dir, 
     prompt = task["instruction"] + TASK_END
     status, stop, _ = builder.ask(prompt, cap * (SHARE if setup == "verifier" else 1), "builder")
 
+    def left_behind():
+        """What the agent made, or Leak. Nothing goes into the store before it is searched."""
+        hits = builder.keep.search(tree, skip={".git", *project["links"]})
+        if hits:
+            raise Leak(", ".join(hits[:5]))
+        return store.snapshot(tree, start)
+
     def spent():
         return sum(s.cost for s in sessions)
 
@@ -196,7 +211,7 @@ def run_setup(sandbox, store, config, name, project, task, setup, cap, run_dir, 
         if room < cap * 0.03:
             notes.append("no money left to verify")
             break
-        done = store.snapshot(tree, start)
+        done = left_behind()
         copy = run_dir / f"verify-{n}"
         trees.checkout(store, project, {p: e for p, e in done.items() if p not in project["links"]}, copy)
         other = Session(sandbox, config, name, copy, run_dir / f"verifier-{n}", bench, secret, config["timeout"],
@@ -224,13 +239,28 @@ def run_setup(sandbox, store, config, name, project, task, setup, cap, run_dir, 
         status = "budget_exhausted"  # the same rule for every setup
     if any(s.unpriced for s in sessions):
         notes.append("a call without a price, charged at its cap")
-    hook = home / "hook.log"
-    if hook.exists():
-        lines = hook.read_text(errors="replace").split()
+    lines = (guard.read(home / "hook.log") or "").split()
+    if lines:
         notes.append(f"stop hook blocked {lines.count('blocked')}, passed {lines.count('passed')}")
     total, cached = map(sum, zip(*(count(s.usage) for s in sessions)))
     return {"status": status, "stop": stop, "cost_usd": round(cost, 6), "tokens": total, "tokens_cached": cached,
-            "notes": "; ".join(notes)}, start, store.snapshot(tree, start)
+            "notes": "; ".join(notes)}, start, left_behind()
+
+
+def tidy(run_dir, keep):
+    """After a run: keep redacted transcripts, delete the container's home and the working copies."""
+    run_dir = pathlib.Path(run_dir)
+    homes = [run_dir / "home", *sorted(run_dir.glob("verifier-*/home"))]
+    n = 0
+    for home in filter(pathlib.Path.is_dir, homes):
+        for path in list(guard.walk(home)):
+            text = guard.read(path) if path.suffix == ".jsonl" and "projects" in path.parts else None
+            if text:
+                n += 1
+                (run_dir / f"transcript-{home.parent.name if home.parent != run_dir else 'builder'}-{n}.jsonl").write_text(
+                    keep.redact(text))
+    for path in [*homes, run_dir / "tree", *run_dir.glob("verify-*"), run_dir / "bench"]:
+        guard.remove(path)
 
 
 def verifier_prompt(store, project, task, start, done):

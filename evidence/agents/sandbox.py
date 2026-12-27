@@ -40,8 +40,15 @@ def finish(process, data, timeout, stop):
 class Docker:
     work, bench, home = "/work", "/bench", "/home/agent"
 
-    def __init__(self, version):
-        self.version = version
+    def __init__(self, version, gateway=False):
+        self.version, self.gateway = version, gateway
+
+    def login(self, secret):
+        """(settings, name of the credential to pass in). With the gateway, the container gets no credential."""
+        if self.gateway:
+            return {"ANTHROPIC_BASE_URL": f"http://{PROXY}:3128", "ANTHROPIC_API_KEY": "held-by-the-gateway",
+                    "NO_PROXY": PROXY}, None
+        return {}, secret
 
     @staticmethod
     def call(*args, ok=False, **kw):
@@ -67,7 +74,7 @@ class Docker:
     def build(self, name, project, source):
         """Dependencies need the internet, so they are installed now, before any agent runs."""
         folder = pathlib.Path(source)
-        for f in ("Dockerfile", "proxy.py", "mock_api.py"):
+        for f in ("Dockerfile", "proxy.py", "gateway.py", "mock_api.py"):
             shutil.copy(HERE / f, folder / f)
         (folder / "setup.sh").write_text("\n".join(project["setup"]) + "\n")
         args = ["docker", "build", "-t", self.image(name), "--build-arg", f"CLAUDE_VERSION={self.version}",
@@ -83,8 +90,12 @@ class Docker:
         running = self.call("ps", "-q", "--filter", f"name=^{PROXY}$").stdout.strip()
         if not running:
             self.call("rm", "-f", PROXY, ok=True)
-            self.call("run", "-d", "--name", PROXY, "--cap-drop", "ALL", "--user", "65534:65534",
-                      self.image(name), "python3", "/opt/bench/proxy.py", "api.anthropic.com")
+            way_out = ["proxy.py", "api.anthropic.com"]
+            key = []
+            if self.gateway:
+                way_out, key = ["gateway.py", "https://api.anthropic.com"], ["-e", "ANTHROPIC_API_KEY"]
+            self.call("run", "-d", "--name", PROXY, "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
+                      "--user", "65534:65534", *key, self.image(name), "python3", f"/opt/bench/{way_out[0]}", way_out[1])
             self.call("network", "connect", NETWORK, PROXY)
 
     def close_network(self):
@@ -96,7 +107,10 @@ class Docker:
                 "--security-opt", "no-new-privileges", "--pids-limit", "4096", "--memory", "6g",
                 "--user", f"{os.getuid()}:{os.getgid()}", "-v", f"{tree}:{self.work}", "-w", self.work]
         if network:
-            args += ["--network", NETWORK, "-e", f"HTTPS_PROXY=http://{PROXY}:3128"]
+            # The dead DNS server keeps names from leaking out; Docker still answers for the proxy's own name.
+            args += ["--network", NETWORK, "--dns", "127.0.0.1"]
+            if not self.gateway:
+                args += ["-e", f"HTTPS_PROXY=http://{PROXY}:3128"]
         else:
             args += ["--network", "none"]
         if home:
@@ -129,6 +143,9 @@ class Host:
 
     def ready(self):
         return f"host/{platform.machine()}"
+
+    def login(self, secret):
+        return {}, secret
 
     def has_image(self, name):
         return True

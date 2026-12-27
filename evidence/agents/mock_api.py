@@ -35,7 +35,7 @@ class Api(http.server.BaseHTTPRequestHandler):
         global count
         request = json.loads(self.rfile.read(int(self.headers.get("content-length", 0))) or b"{}")
         with open(LOG, "a") as f:
-            f.write(json.dumps(request) + "\n")
+            f.write(json.dumps(dict(request, _key=self.headers.get("x-api-key"))) + "\n")
         step = STEPS[min(count, len(STEPS) - 1)]
         count += 1
         if "status" in step:

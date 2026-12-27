@@ -11,6 +11,6 @@ COPY src/ /work/
 COPY setup.sh /opt/setup.sh
 RUN cd /work && sh -e /opt/setup.sh && mkdir -p /opt/env && chmod -R a+rwX /opt/env \
     && cd / && rm -rf /work /opt/setup.sh /root/.cache /root/.npm && mkdir /work
-COPY proxy.py mock_api.py /opt/bench/
+COPY proxy.py gateway.py mock_api.py /opt/bench/
 ENV PATH=/opt/env/bin:${PATH}
 WORKDIR /work
