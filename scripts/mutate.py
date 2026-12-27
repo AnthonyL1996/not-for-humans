@@ -242,9 +242,9 @@ BREAKS = {
         'evidence/agents/money.py', '        self.add("reserve", call.name, usd)\n        yield call',
         '        yield call\n        self.add("reserve", call.name, usd)',
         TEST + ["tests/test_agents.py", "-k", "reserved_on_disk"], "reserved_on_disk"),
-    'damaged ledger accepted': (
-        'evidence/agents/money.py', 'raise Trouble(f"{self.path} is damaged',
-        'print(f"{self.path} is damaged',
+    "damaged ledger accepted": (
+        "evidence/agents/money.py", "        except (ValueError, KeyError, TypeError):\n",
+        "        except (ValueError, KeyError, TypeError):\n            self.entries = []\n        if False:\n",
         TEST + ["tests/test_agents.py", "-k", "torn_line"], "torn_line"),
     'live check passes without a price': (
         'evidence/agents/bench.py', 'check("the call has a price", agent.amount((result or {}).get("total_cost_usd")) > 0,',

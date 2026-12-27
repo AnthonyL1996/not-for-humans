@@ -28,7 +28,7 @@ python3 bench.py preflight --live     # one real call, a few cents of usage
 
 This must pass before the pilot starts. It fails if Claude Code reports no cost for your login, because the USD limit would then not work. The variable lasts for this terminal window only.
 
-**This token is inside the container, so code that runs there can read it.** That includes the agent and the projects' own code. [Revoke it](https://claude.ai/settings/claude-code) when the experiment is over.
+**This token is inside the container, so code that runs there can read it.** That includes the agent and the projects' own code. Revoke it when the experiment is over: [Claude settings, Claude Code](https://claude.ai/settings/claude-code), under "Authorization tokens". We know that place from [a user's report](https://github.com/anthropics/claude-code/issues/56987), not from the documentation. So find your new token there now, before you start.
 
 ## 3. Free, but slow: find tasks and read them
 
@@ -80,4 +80,4 @@ Set `ANTHROPIC_API_KEY` and put `--auth api` before each command name. A small [
 
 ## Tested so far
 
-On Linux (amd64) in Docker, with the real Claude Code and a fake API: the free preflight with both kinds of login, as a normal user; whole runs of `checks` and `verifier` on a real sqlglot task; mining one task each from sqlglot, pytest and hono. pytest's whole suite was not steady, so its check uses a part. The base image was a stand-in, because Docker Hub was not reachable. Not tested: the official base image and its `apt-get` step, macOS, arm64, a real sign-in, a real model call.
+On Linux (amd64) in Docker, with the real Claude Code and a fake API: the free preflight for both kinds of login, as a normal user; whole runs of `checks` and `verifier` on a real sqlglot task; a run cut off by a server restart and resumed; an agent that stole a made-up token, caught before anything was stored; mining one task each from sqlglot, pytest and hono. pytest's whole suite was not steady, so its check uses a part. The base image was a stand-in, because Docker Hub was not reachable. Not tested: the official base image and its `apt-get` step, macOS, arm64, a real sign-in, a real model call.
