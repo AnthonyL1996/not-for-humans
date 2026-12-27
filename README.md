@@ -66,14 +66,25 @@ Match your model and precision to your GPUs (full details in [self-hosting guide
 
 ---
 
-## 5. Playbook Map
+## 5. Full-Stack Security & Defense in Depth
+
+Prompts are not security boundaries. Enforce Rules of Engagement, network egress, and secrets in the substrate below the model—from GPU/CPU Confidential Computing and strict IOMMU up through microVMs, eBPF enforcement, and proof-by-reproduction audits.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/security-defense-in-depth-dark.svg">
+  <img alt="Full-Stack Agentic Security and Defense in Depth: Hardware TEE, OS and MicroVM Isolation, External ROE Proxy and Deterministic Gates, and Authorized Red/Blue Loop" src="assets/diagrams/security-defense-in-depth-light.svg" width="100%">
+</picture>
+
+---
+
+## 6. Playbook Map
 
 | Layer | Pages |
 |---|---|
-| **Substrate** | [OS design](01-substrate-os/llm-prior-os-design.md), [t3os vs CubeSandbox](01-substrate-os/t3os-vs-cubesandbox.md), [security](01-substrate-os/security.md), [self-hosting & DB branches](01-substrate-os/self-hosted-deepseek-neon.md) |
+| **Substrate** | [OS design](01-substrate-os/llm-prior-os-design.md), [t3os vs CubeSandbox](01-substrate-os/t3os-vs-cubesandbox.md), [security](01-substrate-os/security.md), [OS & hardware security](01-substrate-os/os-and-hardware-security.md), [self-hosting & DB branches](01-substrate-os/self-hosted-deepseek-neon.md) |
 | **Inner loop** | [Inverted pyramid](02-inner-loop-verification/inverted-pyramid-of-trust.md), [verification artifacts](02-inner-loop-verification/verification-artifacts.md), [domain guardrails](02-inner-loop-verification/domain-guardrails.md), [context management](02-inner-loop-verification/context-management.md) |
 | **Outer loop** | [7 patterns](03-outer-loop-orchestration/7-orchestration-patterns.md), [escalation ladder](03-outer-loop-orchestration/coordination-tax-ladder.md), [verbatim delegation](03-outer-loop-orchestration/verbatim-delegation.md), [stop rules](03-outer-loop-orchestration/loops-and-stop-rules.md), [when not to use agents](03-outer-loop-orchestration/when-not-to-use-agents.md) |
-| **Workflows** | [Software](04-workflows/software-development.md), [research](04-workflows/research.md), [LLM evals](04-workflows/llm-analysis-and-evals.md), [data science](04-workflows/data-science.md), [model introspection](04-workflows/model-introspection.md) |
+| **Workflows** | [Software](04-workflows/software-development.md), [research](04-workflows/research.md), [LLM evals](04-workflows/llm-analysis-and-evals.md), [data science](04-workflows/data-science.md), [model introspection](04-workflows/model-introspection.md), [cybersecurity & pentesting](04-workflows/cybersecurity-and-pentesting.md), [training data sources](04-workflows/training-data-sources.md) |
 | **Tools** | [Orchestrators](05-tools-and-frameworks/orchestrators.md), [durable runtimes](05-tools-and-frameworks/durable-runtimes.md), [data & eval tools](05-tools-and-frameworks/data-and-eval-tools.md) |
 | **Reuse** | [Audit prompts](prompts/maintenance-audits.md), [local model notes](prompts/local-model-adaptations.md), [templates](templates/) |
 

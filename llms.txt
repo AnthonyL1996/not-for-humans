@@ -8,6 +8,7 @@ Licence: LicenseRef-MITNC-1.0 (see LICENSE); templates/ is MIT. No rights are gr
 - [OS design](01-substrate-os/llm-prior-os-design.md): machine setup that reduces agent errors
 - [t3os and CubeSandbox](01-substrate-os/t3os-vs-cubesandbox.md): interactive dev VM versus microVM sandboxes
 - [Security](01-substrate-os/security.md): prompt injection, egress, secrets, supply chain
+- [OS and hardware security](01-substrate-os/os-and-hardware-security.md): kernel sandboxes, eBPF, RE/fuzzing, firmware, GPU TEE and IOMMU hardening
 - [Self-hosted models and Neon](01-substrate-os/self-hosted-deepseek-neon.md): hardware, serving, database branches
 
 ## Inner loop
@@ -29,6 +30,8 @@ Licence: LicenseRef-MITNC-1.0 (see LICENSE); templates/ is MIT. No rights are gr
 - [LLM analysis and evals](04-workflows/llm-analysis-and-evals.md): eval rules and a parser fuzz test
 - [Data science](04-workflows/data-science.md): leakage and join checks
 - [Model introspection](04-workflows/model-introspection.md): chat-template audits, mechanistic interpretability, weight surgery and steering
+- [Cybersecurity and pentesting](04-workflows/cybersecurity-and-pentesting.md): authorized red/blue agentic loops, ROE boundaries, SAST/DAST and ATT&CK/ATLAS
+- [Training data sources](04-workflows/training-data-sources.md): pretraining, verifier-backed RL, SWE/cyber/DS/math/electronics and RF/CSI datasets
 
 ## Tools
 - [Orchestrators](05-tools-and-frameworks/orchestrators.md): coding orchestrators, licences and caveats

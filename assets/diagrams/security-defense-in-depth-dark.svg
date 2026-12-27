@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg viewBox="0 0 1000 500" width="1000" height="500" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="security-defense-in-depth-dark-title security-defense-in-depth-dark-desc" id="security-defense-in-depth-dark-root">
+    <title id="security-defense-in-depth-dark-title">Full-Stack Agentic Security and Defense in Depth</title>
+    <desc id="security-defense-in-depth-dark-desc">Four-layer defense-in-depth stack from hardware TEEs and OS microVMs up to deterministic ROE proxies and authorized red/blue verification loops, highlighting external enforcement outside the LLM.</desc>
+    <defs>
+      <style>#security-defense-in-depth-dark-root { font-family: 'Geist', system-ui, -apple-system, sans-serif; color: #f5f5f5; }</style>
+      <pattern id="security-defense-in-depth-dark-dots" width="22" height="22" patternUnits="userSpaceOnUse">
+        <circle cx="1" cy="1" r="0.9" fill="#f5f5f5" fill-opacity="0.10"/>
+      </pattern>
+    </defs>
+
+    <rect width="1000" height="500" fill="#2d3142"/>
+    <rect width="1000" height="500" fill="url(#security-defense-in-depth-dark-dots)" opacity="0.55"/>
+
+    <!-- Header -->
+    <text x="120" y="40" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', ui-monospace, SFMono-Regular, monospace" letter-spacing="0.18em">05 · FULL-STACK DEFENSE IN DEPTH</text>
+    <text x="120" y="72" fill="#f5f5f5" font-size="28" font-weight="400" font-family="'Instrument Serif', Georgia, serif">Enforce scope and secrets outside the model</text>
+
+    <!-- Left direction axis -->
+    <text x="64" y="104" fill="#bfc0c0" font-size="8" font-family="'Geist Mono', ui-monospace, SFMono-Regular, monospace" letter-spacing="0.16em" text-anchor="middle">AGENT</text>
+    <line x1="64" y1="120" x2="64" y2="396" stroke="#f5f5f5" stroke-width="1" stroke-opacity="0.28"/>
+    <polygon points="60,392 68,392 64,404" fill="#bfc0c0"/>
+    <text x="64" y="420" fill="#bfc0c0" font-size="8" font-family="'Geist Mono', ui-monospace, SFMono-Regular, monospace" letter-spacing="0.16em" text-anchor="middle">SILICON</text>
+
+    <!-- Top & bottom hairlines -->
+    <line x1="120" y1="108" x2="960" y2="108" stroke="#f5f5f5" stroke-width="1" stroke-opacity="0.12"/>
+    <line x1="120" y1="396" x2="960" y2="396" stroke="#f5f5f5" stroke-width="1" stroke-opacity="0.12"/>
+
+    <!-- S4: Authorized Red/Blue Loop -->
+    <rect x="120" y="108" width="840" height="72" fill="#393e53"/>
+    <line x1="120" y1="180" x2="960" y2="180" stroke="#f5f5f5" stroke-width="1" stroke-opacity="0.12"/>
+    <text x="144" y="148" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', ui-monospace, SFMono-Regular, monospace" letter-spacing="0.14em">S4</text>
+    <text x="208" y="140" fill="#f5f5f5" font-size="15" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif">Authorized Red / Blue Loop</text>
+    <text x="208" y="160" fill="#bfc0c0" font-size="10" font-family="'Geist', system-ui, -apple-system, sans-serif">Read-only recon → sandbox PoC → fresh-context disproof</text>
+    <text x="936" y="148" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', ui-monospace, SFMono-Regular, monospace" text-anchor="end" letter-spacing="0.06em">ATT&amp;CK · ATLAS · OWASP ASI · PoC</text>
+
+    <!-- S3: Hard ROE Proxy & Deterministic Scanners (FOCAL CORAL) -->
+    <rect x="120" y="180" width="840" height="72" fill="#f08a59" fill-opacity="0.12"/>
+    <rect x="120" y="180" width="840" height="72" fill="none" stroke="#f08a59" stroke-width="1.2"/>
+    <text x="144" y="220" fill="#f08a59" font-size="9" font-weight="600" font-family="'Geist Mono', ui-monospace, SFMono-Regular, monospace" letter-spacing="0.14em">S3</text>
+    <text x="208" y="212" fill="#f5f5f5" font-size="15" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif">External ROE Proxy &amp; Deterministic Gates</text>
+    <text x="208" y="232" fill="#f08a59" font-size="10" font-family="'Geist', system-ui, -apple-system, sans-serif">Target allowlists, proxy-injected secrets, SAST/DAST first</text>
+    <text x="936" y="220" fill="#f08a59" font-size="9" font-weight="600" font-family="'Geist Mono', ui-monospace, SFMono-Regular, monospace" text-anchor="end" letter-spacing="0.06em">default-deny egress · semgrep · nuclei</text>
+
+    <!-- S2: OS, Kernel & MicroVM Isolation -->
+    <rect x="120" y="252" width="840" height="72" fill="#2d3142"/>
+    <line x1="120" y1="324" x2="960" y2="324" stroke="#f5f5f5" stroke-width="1" stroke-opacity="0.12"/>
+    <text x="144" y="292" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', ui-monospace, SFMono-Regular, monospace" letter-spacing="0.14em">S2</text>
+    <text x="208" y="284" fill="#f5f5f5" font-size="15" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif">OS, Kernel &amp; MicroVM Boundaries</text>
+    <text x="208" y="304" fill="#bfc0c0" font-size="10" font-family="'Geist', system-ui, -apple-system, sans-serif">Separate guest kernels + synchronous eBPF enforcement</text>
+    <text x="936" y="292" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', ui-monospace, SFMono-Regular, monospace" text-anchor="end" letter-spacing="0.06em">Firecracker · Landlock · Falco · Tetragon</text>
+
+    <!-- S1: Hardware, Firmware & GPU TEE -->
+    <rect x="120" y="324" width="840" height="72" fill="#242838"/>
+    <text x="144" y="364" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', ui-monospace, SFMono-Regular, monospace" letter-spacing="0.14em">S1</text>
+    <text x="208" y="356" fill="#f5f5f5" font-size="15" font-weight="600" font-family="'Geist', system-ui, -apple-system, sans-serif">Hardware, Firmware &amp; GPU TEE</text>
+    <text x="208" y="376" fill="#bfc0c0" font-size="10" font-family="'Geist', system-ui, -apple-system, sans-serif">Remote attestation, strict DMA isolation, OOB BMC VLAN</text>
+    <text x="936" y="364" fill="#bfc0c0" font-size="9" font-family="'Geist Mono', ui-monospace, SFMono-Regular, monospace" text-anchor="end" letter-spacing="0.06em">SEV-SNP/TDX · NVIDIA CC · IOMMU · chipsec</text>
+
+    <!-- Footer callout -->
+    <text x="120" y="452" fill="#f08a59" font-size="8" font-weight="600" font-family="'Geist Mono', ui-monospace, SFMono-Regular, monospace" letter-spacing="0.16em">CORE RULE</text>
+    <text x="212" y="452" fill="#bfc0c0" font-size="13" font-family="'Instrument Serif', Georgia, serif" font-style="italic">Prompts are not security boundaries — enforce ROE, egress, and secrets in the substrate below.</text>
+  </svg>
