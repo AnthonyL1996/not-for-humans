@@ -27,6 +27,7 @@ Status: ready for a pilot, not pre-registered, no agent runs yet. [How to run it
 - **Public candidates, tried on 2026-12-27** with changes merged since 2026-11-01. A change is usable if its own tests fail before the fix and pass after it: sqlglot 10 of 10, pytest 9 of 10, hono 7 of 10.
 - Mix both if possible. Do not swap tasks after seeing results.
 
+- The image must not hold a published copy of the project, since a newer release may contain the fix. hono's own development packages brought one in; the runner removes it and refuses an image that has one.
 - A person approves each instruction. It comes from the issue or pull request, with code from the real fix cut out.
 
 We wrote a small runner instead of using [Harbor](https://github.com/harbor-framework/harbor) or [SelfBench](https://github.com/mupt-ai/self-bench), because we could not confirm that they pass on our hook and `CLAUDE.md`, or keep a spending limit over all runs. We did not try either.
@@ -41,6 +42,7 @@ claude -p --model <full model name> --effort high --output-format json < task.md
 ```
 
 - Fix model, `claude --version`, effort and container image. Use an empty home directory, and turn automatic updates off.
+- One time limit per run in every setup, 90 minutes over all its calls. Time in hooks and checks counts, so slow checks cost `checks` time.
 - Same cap, `budget_usd`, for a whole run in every setup. `verifier` splits it over its sessions.
 - [`--max-budget-usd`](https://code.claude.com/docs/en/cli-reference) counts subagents, but rests on Claude Code's own estimate and can overshoot. So keep a ledger outside: add the last `total_cost_usd` of each session, never the sum over resumed calls. Set a USD 200 limit on the API key too, if your provider has one.
 - Take tokens from `modelUsage`: `usage` leaves out subagents. The cap is in dollars, so cached input counts at its price. Cache luck can shift a run, which is why `tokens_cached` is recorded.
@@ -72,7 +74,7 @@ So USD 200 finds **large** effects only. At an average of USD 0.65 per run it bu
 
 Commit tasks, prompts, check lists, cap, size, seed, versions and this page to `evidence/<name>/`, and tag it before the first counted run. Later changes go in a dated "deviations" list. Shuffle blocks, and setups within a block. Stop at the planned size, or between two blocks when the ledger could pass USD 200. Never look at results and then add runs.
 
-- `budget_exhausted`, `timeout` and `agent_error` count as not passed, with their cost. Any run that ends above its cap is `budget_exhausted`.
+- `budget_exhausted`, `timeout` and `agent_error` count as not passed, with their cost. Any run that ends above its cap is `budget_exhausted`. A prompt that is too long for the model is the agent's failure too.
 - `infra_error` is a fault outside the setup. A usage limit of the subscription is one. Judge it before you see the outcome. Keep the row and retry at most twice. If it stays broken, use `--exclude-task` and say so.
 - No production secrets or customer data in the container. Scan logs, have a person read them, then publish. If a secret leaks into a log, rotate it.
 

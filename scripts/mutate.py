@@ -158,18 +158,10 @@ BREAKS = {
     'plan claims a test with few tasks': (
         'scripts/power.py', '"test" if n >= ENOUGH', '"test" if n >= 0',
         TEST + ["tests/test_evidence.py"], "test_plan"),
-    'runner ignores the total cap': (
-        'evidence/agents/bench.py', 'if self.spent() + worst * len(todo) > limit:',
-        'if False:',
-        TEST + ["tests/test_agents.py", "-k", "total_cap"], "total_cap"),
     'run cap not passed on': (
         'evidence/agents/agent.py', '"--max-budget-usd", f"{usd:.4f}"',
         '"--max-budget-usd", "99"',
         TEST + ["tests/test_agents.py", "-k", "isolated_and_capped"], "isolated_and_capped"),
-    'API error read as success': (
-        'evidence/agents/agent.py', 'if result.get("is_error"):',
-        'if False:',
-        TEST + ["tests/test_agents.py", "-k", "how_results"], "how_results"),
     'usage limit counted as a failed run': (
         'evidence/agents/agent.py', 'return "infra_error", code in (401, 403, 429)',
         'return "agent_error", code in (401, 403, 429)',
@@ -198,26 +190,10 @@ BREAKS = {
         'evidence/agents/agent.py', '"--disallowedTools", "WebFetch,WebSearch"',
         '"--disallowedTools", "x"',
         TEST + ["tests/test_agents.py", "-k", "isolated_and_capped"], "isolated_and_capped"),
-    'resume repeats a counted run': (
-        'evidence/agents/bench.py', 'if any(r["status"] != "infra_error" for r in tries) or len(tries) >= ATTEMPTS:',
-        'if len(tries) >= ATTEMPTS:',
-        TEST + ["tests/test_agents.py", "-k", "cut_off"], "cut_off"),
-    'cut-off run costs nothing': (
-        'evidence/agents/bench.py', 'cost_usd=r["budget_usd"], tokens=0',
-        'cost_usd=0, tokens=0',
-        TEST + ["tests/test_agents.py", "-k", "cut_off"], "cut_off"),
-    'resumed session counted twice': (
-        'evidence/agents/agent.py', 'self.cost = max(self.cost, float(result.get("total_cost_usd") or 0))',
-        'self.cost += float(result.get("total_cost_usd") or 0)',
-        TEST + ["tests/test_agents.py", "-k", "verifier_is_fresh"], "verifier_is_fresh"),
     "verifier shares the builder's session": (
         'evidence/agents/agent.py', 'getattr(s, "bench", self.bench), self.id, schema)',
         'getattr(s, "bench", self.bench), self.id or schema and "x", schema)',
         TEST + ["tests/test_agents.py", "-k", "verifier_is_fresh"], "verifier_is_fresh"),
-    'token written to the logs': (
-        'evidence/agents/agent.py', 'SECRET.sub("[redacted]", out + ("\\n" + err if err else ""))',
-        'out + ("\\n" + err if err else "")',
-        TEST + ["tests/test_agents.py", "-k", "secrets_do_not"], "secrets_do_not"),
     "agent's tests used for grading": (
         'evidence/agents/trees.py', 'if not hidden.search(p) and not AGENT_FILES.search(p)}',
         'if not AGENT_FILES.search(p)}',
@@ -241,6 +217,102 @@ BREAKS = {
     'open network for the agent': (
         'evidence/agents/sandbox.py', 'args += ["--network", NETWORK, ',
         'args += [',
+        TEST + ["tests/test_agents.py", "-k", "docker_command"], "docker_command"),
+    'runner ignores the total cap': (
+        'evidence/agents/bench.py', 'if not self.allows(cap * len(todo)):',
+        'if False:',
+        TEST + ["tests/test_agents.py", "-k", "total_cap"], "total_cap"),
+    'API error read as success': (
+        'evidence/agents/agent.py', '    if result.get("is_error"):',
+        '    if False:',
+        TEST + ["tests/test_agents.py", "-k", "how_results"], "how_results"),
+    'resume repeats a counted run': (
+        'evidence/agents/bench.py', 'if any(r["status"] != "infra_error" for r in tries) or len(tries) >= ATTEMPTS:',
+        'if len(tries) >= ATTEMPTS:',
+        TEST + ["tests/test_agents.py", "-k", "cut_off"], "cut_off"),
+    'resumed session counted twice': (
+        'evidence/agents/agent.py', 'for u in usage.values())) - before',
+        'for u in usage.values()))',
+        TEST + ["tests/test_agents.py", "-k", "verifier_is_fresh"], "verifier_is_fresh"),
+    'tokens without a price are free': (
+        'evidence/agents/agent.py', '        return "infra_error", True, usd  # work',
+        '        return status, stop, 0.0  # work',
+        TEST + ["tests/test_agents.py", "-k", "without_a_price"], "without_a_price"),
+    'call starts before its money is reserved': (
+        'evidence/agents/money.py', '        self.add("reserve", call.name, usd)\n        yield call',
+        '        yield call\n        self.add("reserve", call.name, usd)',
+        TEST + ["tests/test_agents.py", "-k", "reserved_on_disk"], "reserved_on_disk"),
+    'damaged ledger accepted': (
+        'evidence/agents/money.py', 'raise Trouble(f"{self.path} is damaged',
+        'print(f"{self.path} is damaged',
+        TEST + ["tests/test_agents.py", "-k", "torn_line"], "torn_line"),
+    'live check passes without a price': (
+        'evidence/agents/bench.py', 'check("the call has a price", agent.amount((result or {}).get("total_cost_usd")) > 0,',
+        'check("the call has a price", True,',
+        TEST + ["tests/test_agents.py", "-k", "live_preflight"], "live_preflight"),
+    'token written to the logs': (
+        'evidence/agents/agent.py', 'log.write_text(self.keep.redact(out',
+        'log.write_text(str(out',
+        TEST + ["tests/test_agents.py", "-k", "secrets_do_not"], "secrets_do_not"),
+    'tree with a login stored': (
+        'evidence/agents/agent.py', '        if hits:\n            raise Leak',
+        '        if False:\n            raise Leak',
+        TEST + ["tests/test_agents.py", "-k", "never_stored"], "never_stored"),
+    'encoded login not found': (
+        'evidence/agents/guard.py', 'found = [re.escape(s.encode())] + encoded(s.encode()) + found',
+        'found = [re.escape(s.encode())] + found',
+        TEST + ["tests/test_agents.py", "-k", "guard_finds"], "guard_finds"),
+    'container home kept': (
+        'evidence/agents/agent.py', 'for path in [*homes, run_dir / "tree"',
+        'for path in [run_dir / "tree"',
+        TEST + ["tests/test_agents.py", "-k", "transcripts_are"], "transcripts_are"),
+    'transcript not redacted': (
+        'evidence/agents/agent.py', '                    keep.redact(text))',
+        '                    text)',
+        TEST + ["tests/test_agents.py", "-k", "transcripts_are"], "transcripts_are"),
+    'summary without a scan': (
+        'evidence/agents/bench.py', 'def cmd_summarise(b, a):\n    cmd_scan(b, a)',
+        'def cmd_summarise(b, a):',
+        TEST + ["tests/test_agents.py", "-k", "summarise_refuses"], "summarise_refuses"),
+    'scan skips Git objects': (
+        'evidence/agents/guard.py', 'loose = zlib.decompressobj() if',
+        'loose = None and',
+        TEST + ["tests/test_agents.py", "-k", "loose_git"], "loose_git"),
+    'finished is said too early': (
+        'evidence/agents/bench.py', 'while todo := list(self.outstanding(blocks, phase)):\n            if not self.sweep(todo, phase, cap):',
+        'for todo in [list(self.outstanding(blocks, phase))]:\n            if not self.sweep(todo, phase, cap):',
+        TEST + ["tests/test_agents.py", "-k", "only_when_nothing"], "only_when_nothing"),
+    'time limit per call, not per run': (
+        'evidence/agents/agent.py', 'seconds = self.deadline - time.monotonic()',
+        'seconds = self.config["timeout"]',
+        TEST + ["tests/test_agents.py", "-k", "one_time_limit"], "one_time_limit"),
+    'full context counted as a fault': (
+        'evidence/agents/agent.py', 'if code in (400, 413, None) and TOO_LONG.search(text):',
+        'if False:',
+        TEST + ["tests/test_agents.py", "-k", "full_context"], "full_context"),
+    'test settings not protected': (
+        'evidence/agents/projects.json', '"config": "(^|/)(conftest\\\\.py|\\\\.?pytest\\\\.(ini|toml)|pyproject\\\\.toml|tox\\\\.ini|setup\\\\.cfg|setup\\\\.py|sitecustomize\\\\.py|usercustomize\\\\.py|[^/]*\\\\.pth|\\\\.coveragerc|noxfile\\\\.py)$",\n    "setup": ["python3 -m venv /opt/env", "SETUPTOOLS_SCM_PRETEND_VERSION=99.0.0 /opt/env/bin/pip install -q -e \'.[dev]\'',
+        '"config": "(^|/)conftest\\\\.py$",\n    "setup": ["python3 -m venv /opt/env", "SETUPTOOLS_SCM_PRETEND_VERSION=99.0.0 /opt/env/bin/pip install -q -e \'.[dev]\'',
+        TEST + ["tests/test_agents.py", "-k", "settings_are_protected"], "settings_are_protected"),
+    'files of a nested repository dropped': (
+        'evidence/agents/agent.py', '            guard.remove(tree / path / ".git")',
+        '            pass',
+        TEST + ["tests/test_agents.py", "-k", "nested_repository"], "nested_repository"),
+    'published copy tolerated': (
+        'evidence/agents/bench.py', '        if out.strip():\n            raise Trouble(f"the image',
+        '        if False:\n            raise Trouble(f"the image',
+        TEST + ["tests/test_agents.py", "-k", "published_copy"], "published_copy"),
+    "GitHub's limit not waited for": (
+        'evidence/agents/mine.py', '                sleep(wait)\n                continue',
+        '                return None',
+        TEST + ["tests/test_agents.py", "-k", "github_limit"], "github_limit"),
+    'commit message used silently': (
+        'evidence/agents/mine.py', 'print(f"\\nWARNING: {e}. The',
+        'str(f"\\nWARNING: {e}. The',
+        TEST + ["tests/test_agents.py", "-k", "never_used_silently"], "never_used_silently"),
+    'key passed to the container beside the gateway': (
+        'evidence/agents/sandbox.py', '"NO_PROXY": PROXY}, None',
+        '"NO_PROXY": PROXY}, secret',
         TEST + ["tests/test_agents.py", "-k", "docker_command"], "docker_command"),
     "summary treats runs as independent": (
         "scripts/summarise.py", "    n = len(values)\n", "    n = 3 * len(values)\n",
