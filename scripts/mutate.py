@@ -276,7 +276,7 @@ BREAKS = {
         TEST + ["tests/test_agents.py", "-k", "summarise_refuses"], "summarise_refuses"),
     'scan skips Git objects': (
         'evidence/agents/guard.py', 'loose = zlib.decompressobj() if',
-        'loose = None and',
+        'loose = None if',
         TEST + ["tests/test_agents.py", "-k", "loose_git"], "loose_git"),
     'finished is said too early': (
         'evidence/agents/bench.py', 'while todo := list(self.outstanding(blocks, phase)):\n            if not self.sweep(todo, phase, cap):',
