@@ -28,6 +28,7 @@ Licence: LicenseRef-MITNC-1.0 (see LICENSE); templates/ is MIT. No rights are gr
 - [Research](04-workflows/research.md): experiment protocol and run manifest
 - [LLM analysis and evals](04-workflows/llm-analysis-and-evals.md): eval rules and a parser fuzz test
 - [Data science](04-workflows/data-science.md): leakage and join checks
+- [Model introspection](04-workflows/model-introspection.md): chat-template audits, mechanistic interpretability, weight surgery and steering
 
 ## Tools
 - [Orchestrators](05-tools-and-frameworks/orchestrators.md): coding orchestrators, licences and caveats
