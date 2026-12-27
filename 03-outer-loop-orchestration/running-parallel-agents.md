@@ -7,7 +7,7 @@ Parallel workers pay off only when the work splits cleanly and each lane is isol
 | Rule | Basis | Does not apply when |
 |---|---|---|
 | One worktree and branch per worker | [Git worktrees](https://git-scm.com/docs/git-worktree) keep files and `HEAD` apart, but share branches and, by default, config | Read-only workers |
-| One database per worker, checked before start | Practitioner advice, and the reason [worktree-db](https://github.com/AnthonyL1996/worktree-db) exists | The task never touches a database |
+| One database per worker, checked before start | Own benchmark, synthetic: 212 of 240 test results were wrong with a shared database, 0 of 240 with one each ([data and limits](../evidence/isolation/README.md)) | The task never touches a database |
 | If isolation is missing, do not start | Practitioner advice | Never: always check |
 | Stop parallel work when lanes touch the same files | Practitioner opinion ([Cognition](https://cognition.com/blog/dont-build-multi-agents)) | The overlap is generated, such as a lockfile you rebuild after merging |
 
@@ -70,4 +70,4 @@ A dead worker's claims are not evidence. Run the verify command yourself before 
 
 ## 6. Measure
 
-Track accepted changes, cost, wall time, rework and human review time. Compare N workers with one worker on the same total token budget, as in the [protocol](../evidence/PROTOCOL.md). Go back to fewer workers if accepted changes per unit of cost drop.
+Track accepted changes, cost, wall time, rework and human review time. Compare N workers with one worker on the same total budget. Go back to fewer workers if accepted changes per unit of cost drop.

@@ -23,7 +23,7 @@ DOCS = "tests/test_doc_examples.py"
 # name: (file, old text, new text, command, text expected in the red output)
 BREAKS = {
     "dead internal link": (
-        "README.md", "(evidence/PROTOCOL.md) is ready", "(evidence/GONE.md) is ready",
+        "README.md", "(evidence/PROTOCOL.md) for that", "(evidence/GONE.md) for that",
         CHECK + ["links"], "dead link evidence/GONE.md"),
     "page missing from the README index": (
         "README.md", "[context](02-inner-loop-verification/context-management.md)", "context",
@@ -102,7 +102,7 @@ BREAKS = {
         WORKERS, ') </dev/null >>', ') >>',
         TEST + ["tests/test_workers.py", "-k", "read_your_terminal"], "read_your_terminal"),
     'run over budget accepted': (
-        "scripts/summarise.py", 'if row["tokens"] > row["token_budget"] and', 'if False and',
+        "scripts/summarise.py", 'if row["cost_usd"] > row["budget_usd"] and', 'if False and',
         TEST + ["tests/test_summarise.py"], "over the budget"),
     'lost attempts accepted': (
         "scripts/summarise.py", 'if sorted(attempts) != list(range(1, len(attempts) + 1)):', 'if False:',
@@ -119,6 +119,39 @@ BREAKS = {
     "too many attempts accepted": (
         "evidence/schema.json", '"minimum": 1, "maximum": 3', '"minimum": 1',
         TEST + ["tests/test_summarise.py"], "above 3"),
+    'isolation page quotes another number': (
+        'evidence/isolation/README.md', 'in 212 of 240 worker runs', 'in 112 of 240 worker runs',
+        TEST + ["tests/test_evidence.py"], "test_isolation_page_shows"),
+    'README quotes another number': (
+        'README.md', 'results in 212 of 240', 'results in 211 of 240',
+        TEST + ["tests/test_evidence.py"], "test_other_pages"),
+    'isolation summary trusts the wrong column': (
+        'scripts/isolation_summary.py', 'if wrong != bool(r["wrong"]):', 'if False:',
+        TEST + ["tests/test_evidence.py"], "does not match the exit code"),
+    'isolation summary accepts missing rounds': (
+        'scripts/isolation_summary.py', 'if set(rounds) != planned:', 'if False:',
+        TEST + ["tests/test_evidence.py"], "differ from the design"),
+    'upper limit too low': (
+        'scripts/isolation_summary.py', '** (1 / n)', '** (1 / (4 * n))',
+        TEST + ["tests/test_evidence.py"], "test_upper_bound"),
+    'wrong planned comparison': (
+        'scripts/summarise.py', 'PLANNED = [("checks", "prompt")', 'PLANNED = [("checks", "baseline")',
+        TEST + ["tests/test_summarise.py"], "test_known_differences"),
+    'interval not shared between comparisons': (
+        'scripts/summarise.py', '1 - 0.05 / len(planned)', '0.95',
+        TEST + ["tests/test_summarise.py"], "test_known_differences"),
+    'own and public tasks mixed': (
+        'scripts/summarise.py', 'if origin[t] == name', 'if True',
+        TEST + ["tests/test_summarise.py"], "reported_apart"),
+    'passed without the hidden test': (
+        'scripts/summarise.py', 'if row["passed"] != (', 'if False and (',
+        TEST + ["tests/test_summarise.py"], "passed must mean"),
+    'plan spends the reserve': (
+        'scripts/power.py', 'BUDGET - RESERVE - spent', 'BUDGET - spent',
+        TEST + ["tests/test_evidence.py"], "test_plan"),
+    'plan claims a test with few tasks': (
+        'scripts/power.py', '"test" if n >= ENOUGH', '"test" if n >= 0',
+        TEST + ["tests/test_evidence.py"], "test_plan"),
     "summary treats runs as independent": (
         "scripts/summarise.py", "    n = len(values)\n", "    n = 3 * len(values)\n",
         TEST + ["tests/test_summarise.py"], "test_interval_width_follows_tasks"),

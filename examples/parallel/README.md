@@ -37,4 +37,4 @@ It needs Git, Bash, `ps` and [worktree-db](https://github.com/AnthonyL1996/workt
 
 States: `running`, `exited:<code>`, `exited:stopped`, `died` (no exit code), `orphaned` (only children left), `prepared`. In `status`, `on=detached` means that new commits are on no branch yet. For a dead worker, see [when a worker dies](../../03-outer-loop-orchestration/running-parallel-agents.md#4-when-a-worker-dies). Logs and state are in `.git/parallel-workers/`.
 
-Tests use a stub agent and a stub `worktree-db` on Linux. `tests/test_integration.py` uses the real `worktree-db` and Postgres 16. It passed on 2026-12-27 with a development copy. **CI skips it** until `worktree-db` is published. The script has not been tried on macOS, with a real Neon project, or with a real agent.
+Tests use a stub agent and a stub `worktree-db` on Linux. `tests/test_integration.py` uses the real `worktree-db` and Postgres 16. It passed on 2026-12-27 with a development copy. **CI skips it**, because CI does not install `worktree-db` yet. The script has not been tried on macOS, with a real Neon project, or with a real agent.

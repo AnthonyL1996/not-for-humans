@@ -35,7 +35,7 @@ jobs:
       - run: npm ci --prefix tests/eslint --ignore-scripts --no-audit --no-fund
       # ShellCheck comes from requirements-dev.txt, pinned.
       - run: shellcheck examples/parallel/workers.sh
-      # -rs prints why tests were skipped. tests/test_integration.py is skipped here
-      # until worktree-db is published: it needs WORKTREE_DB_BIN and Postgres 16.
+      # -rs prints why tests were skipped. tests/test_integration.py is skipped
+      # here: CI does not install worktree-db yet, and the test needs WORKTREE_DB_BIN.
       - run: python -m pytest -q -rs tests
       - run: python scripts/mutate.py

@@ -112,3 +112,22 @@ def test_clean_after_the_worktree_files_were_deleted(env):
     r = env.run("stop", "--clean")
     assert r.returncode == 0, r.stderr
     assert databases(env) == [] and env.start(1).returncode == 0
+
+
+def test_isolation_benchmark_runs_one_round(env, tmp_path):
+    """The published benchmark still works. One round is too little to compare with the result."""
+    import sys
+    bench = pathlib.Path(__file__).resolve().parent.parent / "evidence/isolation/bench"
+    e = env.env | {"WORKTREE_DB_BIN": str(env.tmp / "bin/worktree-db")}
+    psql = [BIN / "psql", "-qd", "app_template", "-v", "ON_ERROR_STOP=1"]
+    subprocess.run([*psql, "-f", bench / "template.sql"], env=e, check=True)
+    try:
+        r = subprocess.run([sys.executable, bench / "run.py", "1", tmp_path / "out.csv"], env=e,
+                           capture_output=True, text=True)
+        assert r.returncode == 0, r.stderr
+        rows = [line.split(",") for line in (tmp_path / "out.csv").read_text().splitlines()[1:]]
+        assert len(rows) == 36
+        assert not [x for x in rows if x[1] != "shared_parallel" and x[5] != "0"], rows
+    finally:
+        subprocess.run([*psql, "-c", "DROP TABLE orders"], env=e, check=True)
+        subprocess.run([BIN / "dropdb", "--if-exists", "bench_shared"], env=e, check=True)

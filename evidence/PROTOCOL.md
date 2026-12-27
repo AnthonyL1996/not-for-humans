@@ -1,84 +1,88 @@
-# Protocol: one agent, a verifier, or three in parallel
+# Protocol: do checks and a fresh verifier help Claude Code?
 
-Status: draft, not pre-registered, no runs yet. Last verified: 2026-12-27 (simulation figures only).
+Status: ready for a pilot, not pre-registered, no agent runs yet. Last verified: 2026-12-27 (Claude Code flags and hooks, cited papers, simulation).
 
-**Question.** On the same token budget, does a fresh verifier, or do three parallel agents, get more changes accepted than one agent?
+1. Do automated checks that block completion beat the same rules as prose?
+2. Does a verifier with fresh context beat a single session?
 
-## 1. Pre-register
+## 1. Setups
 
-Commit all of this to `evidence/<name>/prereg.md` and tag the commit before the first counted run. Later changes go in a dated "deviations" section, never in place.
+| Setup | What the agent gets |
+|---|---|
+| `baseline` | Claude Code, one session, the repository as it is, minus its hooks |
+| `prompt` | Baseline, plus the check commands and rules as text in `CLAUDE.md`: "all must pass before you finish" |
+| `checks` | Baseline, plus the same commands in a [Stop hook](https://code.claude.com/docs/en/hooks). It exits 2 with the errors, so the session goes on |
+| `verifier` | Baseline capped at 70% of the money. Then a new session sees only the task, diff and test output, and says what is wrong. The builder resumes to fix it. Repeat until approved or out of money |
 
-- the 20 tasks, setups, prompts, budget, time limit, order seed and analysis below
-- model and version, agent tool and version, machine, and the reviewer
-- up to three pilot tasks to fix the scripts; these never count
+`checks` and `prompt` use one list of commands, fixed per repository. Each must pass on the starting commit and on the real fix, and must not contain or hint at the hidden test. Claude Code ends a turn after eight Stop blocks in a row without a tool call; keep that default and count how often it happens.
+
+**Planned comparisons, only two:** `checks` minus `prompt`, and `verifier` minus `baseline`, on the pass rate. All else is description, including `checks` and `prompt` against `baseline`.
 
 ## 2. Tasks
 
-Take the 20 most recent finished tasks from your own history that pass every test below. Taking them in order stops you picking favourites. Record each one you skip and why.
+- Take merged changes with tests, newest first. Record each one you skip and why.
+- A **hidden verify command** fails before the real fix and passes after it, three times in a row. It includes the existing tests.
+- The agent gets a copy without later Git history. It has no web tools, and its network reaches only the model and a package mirror: the fix may be online.
+- **Own and public repositories are reported apart.** The model may have memorised public fixes. Prefer public changes made after its training cutoff, and record both dates.
+- Mix both if possible. Do not swap tasks after seeing results.
 
-- A **verify command** exits 0 on the real fix and non-zero on the starting commit. Run it both ways.
-- The agent cannot see the answer: use a clone that holds only the starting commit, without later history, and no access to the original pull request.
-- One person could review it in under 30 minutes, and it needs no production access.
-- Mark beforehand whether it splits into parts that share no files. Do not drop tasks that do not split: that cost is part of the question.
+Use existing tools first. [SelfBench](https://github.com/mupt-ai/self-bench) (MIT) turns merged pull requests into tasks and checks that tests fail before and pass after. It is a web app that works on your code with your model keys, so decide first whether private code may go there. It writes tasks for [Harbor](https://github.com/harbor-framework/harbor) (Apache-2.0), which runs Claude Code. We have not run either. The pilot must show that Harbor hides `tests/` and `solution/` from the agent and passes our hook and `CLAUDE.md` through.
 
-The verify command runs outside the agent's sandbox. The agent may see its own tests but not change the grader.
-
-## 3. Setups
-
-| Setup | Rule |
-|---|---|
-| `one_agent` | One thread until it reports done or the budget ends |
-| `agent_verifier` | A builder, then a verifier with fresh context that sees the task, diff and test output, not the builder's reasoning. Loop until it passes or the budget ends |
-| `three_parallel` | One of the three splits the work and merges it. Each has its own worktree and database |
-
-- **Same token budget per task for every setup**, counted over all agents, including the verifier and merging. Set it from the pilot and enforce it from outside the agent: allow no new model call once it is used up. Only the call in flight may overshoot, and that run is `budget_exhausted`.
-- **Cached input counts in full**, like other input and output. Cache hits depend on timing and provider, so leaving them out would give equal runs unequal budgets. The price: long threads that resend their context use the budget faster, which can favour short parallel ones. So record `tokens_cached` too, and read the result next to cost.
-- Same model, tools, base commit, sandbox and time limit.
-- At least three repeats per task and setup: 20 x 3 x 3 = 180 runs. Shuffle the order with the recorded seed, so a model or load change does not hit one setup only.
-
-## 4. Measure
-
-| Metric | How |
-|---|---|
-| Accepted (primary) | Verify exits 0 **and** the reviewer would merge it |
-| Cost | Provider's bill or price list on the day, all agents |
-| Wall time | From start to the final diff |
-| Rework | Times the reviewer sent it back, at most two rounds, inside the same budget |
-| Human review time | Timer, including reading and writing comments |
-
-The reviewer gets the diff without the setup name, in shuffled order. Review of repeats gets faster with practice, so record the order and say so. Name the reviewer's role if they also wrote the playbook: that is a conflict of interest.
-
-## 5. Failures
-
-- `budget_exhausted`, `timeout` and `agent_error` are real outcomes. They count as not accepted, with their cost.
-- `infra_error` means a fault outside the setup: provider outage, full disk. Decide it from the log before looking at the diff. Keep the row and run the repeat again, at most twice (`attempt` 2 and 3).
-- A failed database check, merge conflict or port clash in `three_parallel` is an `agent_error`: isolation is part of that setup.
-- If a repeat still has no valid run, exclude the task for **all** setups with `--exclude-task`, and also report the result with it counted as not accepted.
-- Never drop a run because its result looks odd.
-
-## 6. Secrets
-
-- Use a sandbox without production credentials, customer data or personal accounts, and a model key limited to this budget.
-- Raw logs stay private. Publish a scrubbed copy: run a secret scanner, then have a person read what will be published. Scanners miss things.
-- If a secret got into a log, rotate it. Deleting the line is not enough.
-- Private code: publish the CSV and task descriptions, and say the logs are withheld.
-
-## 7. Analysis plan
-
-1. **The task is the paired unit.** Average the repeats within each task and setup, then subtract `one_agent` from the other setup within each task. 180 runs are not 180 independent samples.
-2. Report the mean difference over tasks, with a percentile bootstrap that resamples **tasks**.
-3. Two planned comparisons on `accepted`, so use 97.5% intervals. All other metrics are description.
-4. Report every task in a table, and splittable and other tasks apart. That split is description too.
-5. Stop at the planned number of runs. Do not look, then add more.
+## 3. One run
 
 ```bash
-python3 scripts/summarise.py evidence/<name>/results.csv --expect-tasks 20
+claude -p "$(cat task.md)" --model <full model name> --output-format json \
+  --max-budget-usd <cap> --settings <setup>.json --setting-sources project \
+  --strict-mcp-config --disallowedTools WebFetch WebSearch \
+  --dangerously-skip-permissions   # only in a throwaway container
 ```
 
-## 8. What 20 tasks can show
+- Fix model, `claude --version`, effort and container image. Use an empty home directory, and turn automatic updates off.
+- Same cap, `budget_usd`, for a whole run in every setup. `verifier` splits it over its sessions.
+- [`--max-budget-usd`](https://code.claude.com/docs/en/cli-reference) counts subagents, but rests on Claude Code's own estimate and can overshoot. So keep a ledger outside: add the last `total_cost_usd` of each session, never the sum over resumed calls. Set a USD 200 limit on the API key too, if your provider has one.
+- Take tokens from `modelUsage`: `usage` leaves out subagents. The cap is in dollars, so cached input counts at its price. Cache luck can shift a run, which is why `tokens_cached` is recorded.
 
-`scripts/power.py` simulates this design with **assumed** numbers. There, a true gain of 20 points is found in under half of the studies, 30 points in about four fifths, and the interval is about 16 points either way. With no true gain, the interval still excludes zero in about **6%** of the studies (`power.py 6000`), more than twice the nominal 2.5%. So for two comparisons, allow for up to about a 12% chance of at least one false finding.
+## 4. Pilot: 3 tasks, 4 setups, 12 runs, at most USD 2 each
 
-- It can show a large difference, or that costs differ a lot, on **your** tasks with **this** model.
-- It cannot show that two setups are equal. "No clear difference" is the right wording then.
-- It cannot speak for other repositories, models, languages or team sizes, or say which rule of the playbook helped.
+It measures cost and proves the wiring. Its runs never count. Go on only if a hook with a failing check really blocks in `-p` mode (we found no statement on that in the docs), the hidden test stays hidden, and the cap stops a run. Set the final cap to twice the highest cost of a passing pilot run, at most USD 2.
+
+## 5. Size: fixed by formula before the counted run
+
+- Money `M` = 200 - 20 reserve - pilot cost.
+- Block `B` = 1.25 x the summed mean pilot cost of the setups. One block is one task, one repeat, every setup.
+- Tasks = the smaller of tasks ready and `M / (2B)`, rounded down. If tasks run out first, repeats = `M / (tasks x B)`, at most 5. Otherwise 2.
+- Fewer than 20 tasks? Run only `checks` and `prompt`, and leave the verifier for later. Still fewer than 20? Run it, but claim only description.
+
+`python3 scripts/power.py --tasks 40 --spent 18 --costs <four means>` applies this. More tasks help more than more repeats, but one run says little: [Bjarnason et al.](https://arxiv.org/abs/2602.07150) saw single-run scores differ by 2 to 6 points for the same agent.
+
+What it can show, simulated with **assumed** task difficulty (`power.py --table`). Cells: how often the interval excludes zero.
+
+| Tasks | Repeats | Interval | No effect | +20 points | +30 | +40 |
+|---|---|---|---|---|---|---|
+| 20 | 2 | 97.5% | 4% | 34% | 60% | 84% |
+| 40 | 2 | 97.5% | 4% | 57% | 89% | 99% |
+| 20 | 2 | 95% | 6% | 42% | 68% | 89% |
+
+So USD 200 finds **large** effects only. At an average of USD 0.65 per run it buys about 23 tasks with all four setups. At USD 2 it buys no test at all: then we can report cost, time and each task's outcome, but not which setup is better. A false alarm is somewhat more likely than the nominal 2.5% or 5%.
+
+## 6. Pre-register, run, stop
+
+Commit tasks, prompts, check lists, cap, size, seed, versions and this page to `evidence/<name>/`, and tag it before the first counted run. Later changes go in a dated "deviations" list. Shuffle blocks, and setups within a block. Stop at the planned size, or between two blocks when the ledger could pass USD 200. Never look at results and then add runs.
+
+- `budget_exhausted`, `timeout` and `agent_error` count as not passed, with their cost.
+- `infra_error` is a fault outside the setup. Judge it from the log before you see the outcome. Keep the row and retry at most twice. If it stays broken, use `--exclude-task` and say so.
+- No production secrets or customer data in the container. Scan logs, have a person read them, then publish. If a secret leaks into a log, rotate it.
+
+## 7. Analysis
+
+**Primary: `passed`**, the hidden command exits 0. Repeats are averaged per task, setups are compared within a task, and the bootstrap resamples **tasks**. A person who does not know the setup also judges a pre-registered random sample: would you merge this? Passing tests is not enough for that.
+
+```bash
+python3 scripts/summarise.py evidence/<name>/results.csv --expect-tasks <N>
+```
+
+Publish whatever comes out. It speaks for these repositories, this model and this version. "No clear difference" does not mean equal.
+
+## Later, optional: parallel agents
+
+Not part of this budget. Others measured it: at equal cost a single agent [matched or beat](https://arxiv.org/abs/2611.33893) subagents on whole programs, and [CooperBench](https://arxiv.org/abs/2601.13295) reports about 30% lower success for two agents working together.

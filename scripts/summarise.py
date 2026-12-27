@@ -5,6 +5,7 @@
 
 The task is the unit. Repeats are averaged within a task and setup, setups are
 compared within a task, and the bootstrap resamples tasks, not runs.
+Only `passed` in the PLANNED pairs is a planned comparison.
 """
 import argparse
 import collections
@@ -17,8 +18,9 @@ import re
 import sys
 
 SCHEMA = pathlib.Path(__file__).resolve().parent.parent / "evidence/schema.json"
-BASELINE = "one_agent"
-METRICS = ["accepted", "cost_usd", "tokens", "tokens_uncached", "wall_seconds", "rework_rounds", "review_minutes"]
+PLANNED = [("checks", "prompt"), ("verifier", "baseline")]
+DESCRIPTIVE = [("checks", "baseline"), ("prompt", "baseline")]
+METRICS = ["passed", "cost_usd", "tokens", "tokens_uncached", "wall_seconds"]
 
 
 class BadData(Exception):
@@ -69,10 +71,10 @@ def load(path):
                 row = {k: convert(raw[k], k, props[k]) for k in props}
             except BadData as e:
                 raise BadData(f"line {line}: {e}") from None
-            if row["accepted"] and (row["status"] != "completed" or row["verify_exit"] != 0):
-                raise BadData(f"line {line}: accepted without a completed run and verify_exit 0")
-            if row["tokens"] > row["token_budget"] and row["status"] != "budget_exhausted":
-                raise BadData(f"line {line}: {row['tokens']} tokens is over the budget, but status is {row['status']}")
+            if row["passed"] != (row["status"] == "completed" and row["verify_exit"] == 0):
+                raise BadData(f"line {line}: passed must mean status completed and verify_exit 0, no more and no less")
+            if row["cost_usd"] > row["budget_usd"] and row["status"] != "budget_exhausted":
+                raise BadData(f"line {line}: cost {row['cost_usd']} is over the budget, but status is {row['status']}")
             if row["tokens_cached"] > row["tokens"]:
                 raise BadData(f"line {line}: tokens_cached is more than tokens")
             row["tokens_uncached"] = row["tokens"] - row["tokens_cached"]
@@ -102,9 +104,10 @@ def check_attempts(rows):
             raise BadData(f"{key}: run again although an earlier attempt was not an infra_error")
 
 
-def cells(rows, min_repeats):
+def cells(rows, min_repeats, setups):
     """{task: {setup: [runs]}}. infra_error rows are left out, everything else counts."""
-    setups = json.loads(SCHEMA.read_text())["properties"]["setup"]["enum"]
+    if extra := {r["setup"] for r in rows} - set(setups):
+        raise BadData(f"setups that were not planned: {sorted(extra)}")
     out = collections.defaultdict(lambda: {s: {} for s in setups})
     for r in rows:
         cell = out[r["task_id"]][r["setup"]]
@@ -117,7 +120,7 @@ def cells(rows, min_repeats):
         most = max(min_repeats, *(max(n, default=0) for n in repeats.values()))
         if any(n != list(range(1, most + 1)) for n in repeats.values()):
             problems.append(f"{task}: valid repeats {repeats}, expected 1 to {most} in each setup")
-        for field in ("token_budget", "base_sha", "model"):
+        for field in ("budget_usd", "base_sha", "model", "agent_version", "origin"):
             if len({r[field] for c in by_setup.values() for r in c.values()}) > 1:
                 problems.append(f"{task}: {field} differs between runs")
     if problems:
@@ -145,32 +148,56 @@ def bootstrap(values, level, draws, rng):
     return quantile(means, (1 - level) / 2), quantile(means, (1 + level) / 2)
 
 
-def summarise(rows, level=0.975, draws=10_000, seed=1, min_repeats=3):
-    data = cells(rows, min_repeats)
+def compare(data, tasks, a, b, metric, level, draws, seed):
+    diffs = [mean(r[metric] for r in data[t][a]) - mean(r[metric] for r in data[t][b]) for t in tasks]
+    low, high = bootstrap(diffs, level, draws, random.Random(f"{seed}/{a}/{b}/{metric}"))
+    return {"setup": a, "versus": b, "metric": metric, "tasks": len(tasks), "difference": mean(diffs),
+            "low": low, "high": high, "same_in_all_tasks": len(set(diffs)) == 1}
+
+
+def summarise(rows, setups=None, level=None, draws=10_000, seed=1, min_repeats=2):
+    setups = setups or json.loads(SCHEMA.read_text())["properties"]["setup"]["enum"]
+    planned = [p for p in PLANNED if set(p) <= set(setups)]
+    if not planned:
+        raise BadData(f"no planned comparison between {setups}")
+    level = level or 1 - 0.05 / len(planned)
+    data = cells(rows, min_repeats, setups)
     tasks = sorted(data)
     if len(tasks) < 2:
         raise BadData("need at least two tasks")
-    setups = list(data[tasks[0]])
+    origin = {t: next(iter(data[t].values()))[0]["origin"] for t in tasks}
     out = {"synthetic": rows[0]["synthetic"], "tasks": len(tasks), "level": level, "seed": seed,
            "runs": sum(len(c) for b in data.values() for c in b.values()),
-           "over_budget": sum(r["tokens"] > r["token_budget"] for t in data.values() for c in t.values() for r in c),
+           "over_budget": sum(r["cost_usd"] > r["budget_usd"] for t in data.values() for c in t.values() for r in c),
            "infra_errors": sum(r["status"] == "infra_error" for r in rows),
-           "setups": {}, "differences": []}
+           "setups": {}, "planned": [], "other": [], "by_origin": {}, "review": {}}
     for s in setups:
         runs = [r for t in tasks for r in data[t][s]]
-        accepted = sum(r["accepted"] for r in runs)
+        passed = sum(r["passed"] for r in runs)
         out["setups"][s] = {m: mean(mean(r[m] for r in data[t][s]) for t in tasks) for m in METRICS}
-        out["setups"][s]["cost_per_accepted"] = (
-            sum(r["cost_usd"] for r in runs) / accepted if accepted else None)
-    for s in setups:
-        if s == BASELINE:
-            continue
-        for m in METRICS:
-            diffs = [mean(r[m] for r in data[t][s]) - mean(r[m] for r in data[t][BASELINE]) for t in tasks]
-            low, high = bootstrap(diffs, level, draws, random.Random(f"{seed}/{s}/{m}"))
-            out["differences"].append({"setup": s, "metric": m, "difference": mean(diffs),
-                                       "low": low, "high": high, "same_in_all_tasks": len(set(diffs)) == 1})
+        out["setups"][s]["cost_per_pass"] = sum(r["cost_usd"] for r in runs) / passed if passed else None
+        reviewed = [r for r in runs if r["would_merge"] is not None]
+        out["review"][s] = {"reviewed": len(reviewed), "would_merge": sum(r["would_merge"] for r in reviewed)}
+    for a, b in planned:
+        out["planned"].append(compare(data, tasks, a, b, "passed", level, draws, seed))
+        out["other"] += [compare(data, tasks, a, b, m, level, draws, seed) for m in METRICS[1:]]
+    for a, b in DESCRIPTIVE:
+        if {a, b} <= set(setups):
+            out["other"] += [compare(data, tasks, a, b, m, level, draws, seed) for m in METRICS]
+    for name in ("own", "public"):
+        some = [t for t in tasks if origin[t] == name]
+        out["by_origin"][name] = {"tasks": len(some)} | {
+            s: mean(mean(r["passed"] for r in data[t][s]) for t in some) for s in setups if some}
     return out
+
+
+def difference_rows(items):
+    lines = ["| Setup | Versus | Metric | Difference | Low | High |", "|---|---|---|---|---|---|"]
+    for d in items:
+        note = " (same in all tasks: the interval means nothing)" if d["same_in_all_tasks"] else ""
+        lines.append(f"| {d['setup']} | {d['versus']} | {d['metric']} | {d['difference']:+.3g} "
+                     f"| {d['low']:+.3g} | {d['high']:+.3g}{note} |")
+    return lines
 
 
 def show(result, excluded, expected):
@@ -180,21 +207,27 @@ def show(result, excluded, expected):
     lines += [f"{result['tasks']} tasks, {result['runs']} valid runs, {result['infra_errors']} infra errors left out. "
               f"{result['over_budget']} runs ended over budget. "
               f"{result['level']:.1%} intervals from a bootstrap over tasks, seed {result['seed']}."]
+    if result["tasks"] < 20:
+        lines += ["**Fewer than 20 tasks: read everything here as description, not as a test.**"]
     if expected is None:
         lines += ["The number of tasks was not checked (--expect-tasks)."]
     if excluded:
         lines += [f"Excluded by hand: {', '.join(excluded)}."]
-    lines += ["", "| Setup | " + " | ".join(METRICS) + " | cost_per_accepted |", "|---" * (len(METRICS) + 2) + "|"]
+    lines += ["", "## Planned comparisons", ""] + difference_rows(result["planned"])
+    lines += ["", "## Setups", "", "| Setup | " + " | ".join(METRICS) + " | cost_per_pass | would merge |",
+              "|---" * (len(METRICS) + 3) + "|"]
     for s, v in result["setups"].items():
-        cost = v["cost_per_accepted"]
+        cost, review = v["cost_per_pass"], result["review"][s]
         lines.append(f"| {s} | " + " | ".join(f"{v[m]:.3g}" if v[m] < 1000 else f"{v[m]:.0f}" for m in METRICS)
-                     + f" | {'none accepted' if cost is None else f'{cost:.3g}'} |")
-    lines += ["", f"| Compared with {BASELINE} | Metric | Difference | Low | High |", "|---|---|---|---|---|"]
-    for d in result["differences"]:
-        role = " (primary)" if d["metric"] == "accepted" else ""
-        note = " (same in all tasks: the interval means nothing)" if d["same_in_all_tasks"] else ""
-        lines.append(f"| {d['setup']} | {d['metric']}{role} | {d['difference']:+.3g} | {d['low']:+.3g} | {d['high']:+.3g}{note} |")
-    lines += ["", "Only `accepted` is a planned comparison. Read the other rows as description."]
+                     + f" | {'none passed' if cost is None else f'{cost:.3g}'} "
+                     + f"| {review['would_merge']} of {review['reviewed']} |")
+    lines += ["", "## Pass rate by origin", "", "| Origin | Tasks | " + " | ".join(result["setups"]) + " |",
+              "|---" * (len(result["setups"]) + 2) + "|"]
+    for name, v in result["by_origin"].items():
+        lines.append(f"| {name} | {v['tasks']} | " + " | ".join(
+            f"{v[s]:.3g}" if s in v else "-" for s in result["setups"]) + " |")
+    lines += ["", "Public tasks may be in the model's training data.",
+              "", "## Description only", ""] + difference_rows(result["other"])
     return "\n".join(lines)
 
 
@@ -203,10 +236,11 @@ def main():
     ap.add_argument("csv", type=pathlib.Path)
     ap.add_argument("--exclude-task", action="append", default=[], metavar="ID")
     ap.add_argument("--expect-tasks", type=int, metavar="N", help="planned tasks, counting excluded ones")
-    ap.add_argument("--level", type=float, default=0.975, help="0.975 because two setups are compared")
+    ap.add_argument("--setups", type=lambda v: v.split(","), help="planned setups, comma separated (default: all four)")
+    ap.add_argument("--level", type=float, help="default: 0.95, shared between the planned comparisons")
     ap.add_argument("--draws", type=int, default=10_000)
     ap.add_argument("--seed", type=int, default=1)
-    ap.add_argument("--min-repeats", type=int, default=3)
+    ap.add_argument("--min-repeats", type=int, default=2)
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args()
     try:
@@ -219,7 +253,7 @@ def main():
         rows = [r for r in rows if r["task_id"] not in a.exclude_task]
         if not rows:
             raise BadData("every task was excluded")
-        result = summarise(rows, a.level, a.draws, a.seed, a.min_repeats)
+        result = summarise(rows, a.setups, a.level, a.draws, a.seed, a.min_repeats)
     except (BadData, OSError) as e:
         print(f"error: {e}", file=sys.stderr)
         return 1
