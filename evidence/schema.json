@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "One row of a results CSV: one run of one setup on one task",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["run_id", "synthetic", "task_id", "setup", "repeat", "attempt", "status", "verify_exit", "accepted", "tokens", "token_budget", "cost_usd", "wall_seconds", "rework_rounds", "review_minutes", "base_sha", "model", "notes"],
+  "properties": {
+    "run_id": {"type": "string", "pattern": "^[A-Za-z0-9._-]+$", "description": "Unique. Also the name of the log directory."},
+    "synthetic": {"type": "boolean", "description": "true only for made-up test data. Never mix with real rows."},
+    "task_id": {"type": "string", "pattern": "^[A-Za-z0-9._-]+$"},
+    "setup": {"enum": ["one_agent", "agent_verifier", "three_parallel"]},
+    "repeat": {"type": "integer", "minimum": 1},
+    "attempt": {"type": "integer", "minimum": 1, "description": "Goes up when a repeat is run again after infra_error."},
+    "status": {"enum": ["completed", "budget_exhausted", "timeout", "agent_error", "infra_error"]},
+    "verify_exit": {"type": ["integer", "null"], "description": "Exit code of the task's verify command. Empty if it never ran."},
+    "accepted": {"type": "boolean", "description": "Verify exited 0 and the reviewer would merge it."},
+    "tokens": {"type": "integer", "minimum": 0, "description": "All agents of the run together, input and output."},
+    "token_budget": {"type": "integer", "minimum": 1},
+    "cost_usd": {"type": "number", "minimum": 0},
+    "wall_seconds": {"type": "number", "minimum": 0},
+    "rework_rounds": {"type": "integer", "minimum": 0, "description": "Times the reviewer sent it back."},
+    "review_minutes": {"type": "number", "minimum": 0, "description": "Human time, measured with a timer."},
+    "base_sha": {"type": "string", "pattern": "^[0-9a-f]{7,40}$"},
+    "model": {"type": "string", "pattern": "."},
+    "notes": {"type": "string"}
+  }
+}

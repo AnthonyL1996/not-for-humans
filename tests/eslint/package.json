@@ -1,0 +1,8 @@
+{
+  "name": "doc-example-eslint",
+  "private": true,
+  "description": "Pinned ESLint for tests/test_doc_examples.py. Version 8 because the example uses .eslintrc.json.",
+  "devDependencies": {
+    "eslint": "8.57.1"
+  }
+}
