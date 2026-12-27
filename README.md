@@ -33,7 +33,7 @@ Last verified: 2026-12-27. Each page has its own date.
 
 1. Pick one repository and write down the command that must exit 0. Put it in [AGENTS.md](templates/AGENTS.md.template).
 2. Run one agent in a disposable VM or sandbox, without production secrets.
-3. When a mistake repeats, add a check for it. Collect the failures as your own eval ([audit prompt 5](prompts/maintenance-audits.md)).
+3. When a mistake repeats, add a check for it. Collect the failures as your own eval ([audit prompt 5](prompts/maintenance-audits.md)). That needs old transcripts: keep them for about six months, limit who can read them, and scrub secrets and customer data.
 4. Add a fresh verifier for work that one agent does not get right reliably.
 5. Then try three workers with [workers.sh](examples/parallel/README.md), on work that splits. Compare with one agent on the same budget.
 

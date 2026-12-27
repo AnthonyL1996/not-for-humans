@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg viewBox="0 0 1000 500" width="1000" height="500" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="three-layers-dark-title three-layers-dark-desc" id="three-layers-dark-root">
   <title id="three-layers-dark-title">The Three-Layer Agentic Stack</title>
-  <desc id="three-layers-dark-desc">Four-band layer stack from self-hosted compute and boring Linux substrate up to deterministic inner-loop verification and outer-loop orchestration, with the inner loop highlighted as the focal layer.</desc>
+  <desc id="three-layers-dark-desc">Four-band layer stack from isolated state and a boring Linux substrate up to deterministic inner-loop verification and outer-loop orchestration, with the inner loop highlighted as the focal layer.</desc>
   <defs>
       <style>#three-layers-dark-root { font-family: 'Geist', system-ui, -apple-system, sans-serif; color: #f5f5f5; }</style>
     <pattern id="three-layers-dark-dots" width="22" height="22" patternUnits="userSpaceOnUse">
