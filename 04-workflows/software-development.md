@@ -22,7 +22,7 @@ This is the `.eslintrc.json` format; with flat config, put the same `files` and 
     "rules": {
       "no-restricted-imports": ["error", {
         "patterns": [{
-          "group": ["**/db/client"],
+          "group": ["**/db/client*", "**/db/client/**"],
           "message": "Do not import db/client in routes or UI. Call a typed repository helper in src/data/ instead."
         }]
       }]
@@ -30,6 +30,8 @@ This is the `.eslintrc.json` format; with flat config, put the same `files` and 
   }]
 }
 ```
+
+*(For CommonJS files, also enforce ESM-only or ban `require()` so `no-restricted-imports` cannot be bypassed.)*
 
 ## Pre-merge check
 

@@ -4,6 +4,7 @@
 # serving on vLLM 0.26.0 and failing at startup on 0.27.0 (vllm#52065); test on your
 # image, or use its --data-parallel-size 4 layout.
 # Requires ~200 GB VRAM and native FP8 hardware (H100/H200/GB200). For 4x A100 80GB, use docker-compose.vllm-4xa100.yml.
+# Pinned to v0.28.0 from our 2026-12-26 check; bump to the latest tested vLLM release for your model.
 # https://github.com/vllm-project/recipes/blob/main/models/deepseek-ai/DeepSeek-V4-Flash.yaml
 services:
   vllm:

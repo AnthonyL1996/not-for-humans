@@ -6,9 +6,9 @@ Protocol standardization does not solve prompt injection. Connecting untrusted i
 
 ## 1. Protocols: MCP vs. CLI, A2A, and AG-UI
 
-- **Prefer native CLIs over MCP in shell agents:** Every MCP server injects its full JSON tool schema on *every* turn (5k–20k+ tokens for GitHub or K8s). When the agent has a shell, `gh`, `cf`/`wrangler`, `kubectl`, and `psql` cost zero baseline context. Reserve [MCP](https://github.com/modelcontextprotocol/servers) (`Apache-2.0`) and [FastMCP](https://github.com/PrefectHQ/fastmcp) (`Apache-2.0`) for no-shell apps, remote OAuth, or typed business APIs.
+- **Prefer native CLIs over MCP in shell agents:** Clients without tool search load every MCP schema up front; measure yours ([Claude tool search](https://code.claude.com/docs/en/agent-sdk/tool-search) defers loading by default). When the agent has a shell, `gh`, `cf`/`wrangler`, `kubectl`, and `psql` cost zero baseline context. Reserve [MCP](https://github.com/modelcontextprotocol/servers) (`Apache-2.0`) and [FastMCP](https://github.com/PrefectHQ/fastmcp) (`Apache-2.0`) for no-shell apps, remote OAuth, or typed business APIs.
 - **[A2A v1.0](https://github.com/a2aproject/A2A)** (`Apache-2.0`, Linux Foundation AAIF): Cross-vendor enterprise agent delegation via Agent Cards. Overkill for solo/homelab setups—use local subagents or plain HTTP.
-- **[AG-UI](https://github.com/ag-ui-protocol/ag-ui)** (`MIT`): Lightweight HTTP/SSE event stream (~16 wire events + HITL interrupts) for agent-to-frontend UIs.
+- **[AG-UI](https://github.com/ag-ui-protocol/ag-ui)** (`MIT`): Lightweight HTTP/SSE event stream (31 event types + HITL interrupts) for agent-to-frontend UIs.
 
 ## 2. Integration aggregators (self-host vs. SaaS)
 
@@ -16,7 +16,7 @@ Never hand an agent raw OAuth access to an aggregator holding personal + cloud +
 
 | Tool | Licence | Free / Self-host reality |
 |---|---|---|
-| [Windmill](https://github.com/windmill-labs/windmill) | `AGPL-3.0` core; `enterprise` proprietary | Free self-host (unlimited runs, ≤10 users + SSO); best code-first runner |
+| [Windmill](https://github.com/windmill-labs/windmill) | `AGPL-3.0` core; `enterprise` proprietary | Free self-host (unlimited runs, 50 users in total, 10 with SSO); best code-first runner |
 | [Activepieces](https://github.com/activepieces/activepieces) | `MIT` core; `packages/ee/` proprietary | Free unmetered Community Edition; Cloud Free 1k credits |
 | [n8n](https://github.com/n8n-io/n8n) | Sustainable Use License (fair-code, not OSI) + `.ee.` | Free self-host (unlimited runs; no SSO/Git sync); Cloud ~€20/mo |
 | [Composio](https://github.com/ComposioHQ/composio) | `MIT` SDK only; backend proprietary SaaS | Free Hobby 100k calls/mo; self-host is Enterprise-only |

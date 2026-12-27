@@ -21,6 +21,7 @@ Licence: LicenseRef-MITNC-1.0 (see LICENSE); templates/ is MIT. No rights are gr
 ## Outer loop
 - [Orchestration patterns](03-outer-loop-orchestration/7-orchestration-patterns.md): seven multi-agent patterns and their risks
 - [Coordination tax ladder](03-outer-loop-orchestration/coordination-tax-ladder.md): which setup for which task, with evidence
+- [Running parallel agents](03-outer-loop-orchestration/running-parallel-agents.md): ports, displays, DB limits, startup guards, cleanup and merge order
 - [Verbatim delegation](03-outer-loop-orchestration/verbatim-delegation.md): briefing template for workers
 - [Loops and stop rules](03-outer-loop-orchestration/loops-and-stop-rules.md): what a loop must declare before starting
 - [When not to use agents](03-outer-loop-orchestration/when-not-to-use-agents.md): cases to skip, and productivity evidence
@@ -48,3 +49,4 @@ Licence: LicenseRef-MITNC-1.0 (see LICENSE); templates/ is MIT. No rights are gr
 - [vLLM compose (4x A100 80GB / Ampere)](templates/docker-compose.vllm-4xa100.yml)
 - [Neon branch hook](templates/neon-branch-hook.sh)
 - [Local Postgres worktree hook](templates/postgres-worktree-hook.sh)
+- [Worktree DB cleanup helper](templates/cleanup-worktree-db.sh)

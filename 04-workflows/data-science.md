@@ -21,7 +21,7 @@ import pandera.pandas as pa
 
 FeatureSchema = pa.DataFrameSchema({
     "entity_id": pa.Column(int, nullable=False, unique=True),
-    "target": pa.Column(float, nullable=False),
+    "target": pa.Column(float, nullable=False, coerce=True),
     "feature_x": pa.Column(float, nullable=True, checks=pa.Check(lambda s: s.isna().mean() <= 0.05, ignore_na=False)),
 })
 

@@ -2,7 +2,7 @@
 
 Last verified: 2026-12-27
 
-Vetted open corpora, verifiable RL environments, and physical/RF sensing datasets across software engineering, cybersecurity, data science, math, and electronics. Non-commercial (`NC`), copyleft (`SA`/`AGPL`), gated, and unreleased traps are flagged explicitly.
+Open corpora, verifiable RL environments, and physical/RF sensing datasets across software engineering, cybersecurity, data science, math, and electronics. Non-commercial (`NC`), copyleft (`SA`/`AGPL`/`GPL`), gated, and unreleased traps are flagged explicitly.
 
 ## 1. Software engineering
 
@@ -20,7 +20,7 @@ Vetted open corpora, verifiable RL environments, and physical/RF sensing dataset
 | [NVD](https://nvd.nist.gov) / [CVE](https://www.cve.org) / [CWE](https://cwe.mitre.org) / [EPSS](https://www.first.org/epss) | Pretraining / RAG | Public / MITRE permissive | Structured vuln & exploit-probability feeds; do not map CVEs to `CWE-1000` |
 | [ATT&CK STIX](https://github.com/mitre-attack/attack-stix-data) / [ATLAS](https://github.com/mitre-atlas/atlas-data) | Pretraining / RAG | MITRE Terms / Apache-2.0 | Machine-readable TTP and AI-threat graphs |
 | [Trend Micro Primus](https://huggingface.co/trendmicro-ailab) | Pretraining / SFT | ODC-By 1.0 (datasets) | Cybersecurity corpora; several HF repos are gated |
-| [CyBench](https://github.com/andyzorigin/cybench) / [NYU CTF Bench](https://github.com/NYU-LLM-CTF/NYU_CTF_Bench) | Held-out eval | CC-BY-4.0 / MIT | Dockerized CTF challenges—keep strictly out of training sets |
+| [CyBench](https://github.com/andyzorigin/cybench) / [NYU CTF Bench](https://github.com/NYU-LLM-CTF/NYU_CTF_Bench) | Held-out eval | Apache-2.0 / **GPL-2.0** | Dockerized CTF challenges—keep strictly out of training sets |
 | [CyberGym](https://github.com/sunblaze-ucb/cybergym) / [OSS-Fuzz](https://github.com/google/oss-fuzz) | Verifiable RL | Apache-2.0 (code); **gated data** | Real-world PoC/patch tasks from sanitizer crashes; gated for dual-use |
 
 ## 3. Data science, math, and formal reasoning
