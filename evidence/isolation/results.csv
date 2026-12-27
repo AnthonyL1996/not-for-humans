@@ -1,0 +1,721 @@
+workers,setup,round,role,exit_code,wrong,message,round_seconds,clean_seconds
+4,shared_parallel,10,1,1,1,"AssertionError: test 0: expected 5, got 0",1.105,0.000
+4,shared_parallel,10,2,1,1,"NotNullViolation: null value in column ""currency"" of relation ""orders"" violates not-null constraint",1.105,0.000
+4,shared_parallel,10,3,1,1,"NotNullViolation: null value in column ""currency"" of relation ""orders"" violates not-null constraint",1.105,0.000
+4,shared_parallel,10,4,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",1.105,0.000
+2,shared_reset_serial,7,1,0,0,,1.848,0.000
+2,shared_reset_serial,7,2,0,0,,1.848,0.000
+6,isolated_parallel,14,1,0,0,,3.195,2.346
+6,isolated_parallel,14,2,0,0,,3.195,2.346
+6,isolated_parallel,14,3,0,0,,3.195,2.346
+6,isolated_parallel,14,4,0,0,,3.195,2.346
+6,isolated_parallel,14,5,1,0,"UndefinedColumn: column ""status"" does not exist",3.195,2.346
+6,isolated_parallel,14,6,0,0,,3.195,2.346
+2,shared_parallel,15,1,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",1.225,0.000
+2,shared_parallel,15,2,0,0,,1.225,0.000
+6,shared_reset_serial,7,1,0,0,,5.989,0.000
+6,shared_reset_serial,7,2,0,0,,5.989,0.000
+6,shared_reset_serial,7,3,0,0,,5.989,0.000
+6,shared_reset_serial,7,4,0,0,,5.989,0.000
+6,shared_reset_serial,7,5,1,0,"UndefinedColumn: column ""status"" does not exist",5.989,0.000
+6,shared_reset_serial,7,6,0,0,,5.989,0.000
+6,shared_reset_serial,3,1,0,0,,6.191,0.000
+6,shared_reset_serial,3,2,0,0,,6.191,0.000
+6,shared_reset_serial,3,3,0,0,,6.191,0.000
+6,shared_reset_serial,3,4,0,0,,6.191,0.000
+6,shared_reset_serial,3,5,1,0,"UndefinedColumn: column ""status"" does not exist",6.191,0.000
+6,shared_reset_serial,3,6,0,0,,6.191,0.000
+4,shared_reset_serial,10,1,0,0,,4.600,0.000
+4,shared_reset_serial,10,2,0,0,,4.600,0.000
+4,shared_reset_serial,10,3,0,0,,4.600,0.000
+4,shared_reset_serial,10,4,0,0,,4.600,0.000
+4,isolated_parallel,18,1,0,0,,3.114,1.953
+4,isolated_parallel,18,2,0,0,,3.114,1.953
+4,isolated_parallel,18,3,0,0,,3.114,1.953
+4,isolated_parallel,18,4,0,0,,3.114,1.953
+6,isolated_parallel,6,1,0,0,,4.472,3.302
+6,isolated_parallel,6,2,0,0,,4.472,3.302
+6,isolated_parallel,6,3,0,0,,4.472,3.302
+6,isolated_parallel,6,4,0,0,,4.472,3.302
+6,isolated_parallel,6,5,1,0,"UndefinedColumn: column ""status"" does not exist",4.472,3.302
+6,isolated_parallel,6,6,0,0,,4.472,3.302
+4,isolated_parallel,13,1,0,0,,3.221,2.023
+4,isolated_parallel,13,2,0,0,,3.221,2.023
+4,isolated_parallel,13,3,0,0,,3.221,2.023
+4,isolated_parallel,13,4,0,0,,3.221,2.023
+2,shared_parallel,5,1,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",1.116,0.000
+2,shared_parallel,5,2,1,1,"AssertionError: test 0: expected 5, got None",1.116,0.000
+2,shared_parallel,3,1,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",0.744,0.000
+2,shared_parallel,3,2,1,1,"AssertionError: test 1: expected 5, got None",0.744,0.000
+6,shared_reset_serial,14,1,0,0,,5.477,0.000
+6,shared_reset_serial,14,2,0,0,,5.477,0.000
+6,shared_reset_serial,14,3,0,0,,5.477,0.000
+6,shared_reset_serial,14,4,0,0,,5.477,0.000
+6,shared_reset_serial,14,5,1,0,"UndefinedColumn: column ""status"" does not exist",5.477,0.000
+6,shared_reset_serial,14,6,0,0,,5.477,0.000
+4,shared_reset_serial,7,1,0,0,,3.886,0.000
+4,shared_reset_serial,7,2,0,0,,3.886,0.000
+4,shared_reset_serial,7,3,0,0,,3.886,0.000
+4,shared_reset_serial,7,4,0,0,,3.886,0.000
+6,shared_reset_serial,15,1,0,0,,5.402,0.000
+6,shared_reset_serial,15,2,0,0,,5.402,0.000
+6,shared_reset_serial,15,3,0,0,,5.402,0.000
+6,shared_reset_serial,15,4,0,0,,5.402,0.000
+6,shared_reset_serial,15,5,1,0,"UndefinedColumn: column ""status"" does not exist",5.402,0.000
+6,shared_reset_serial,15,6,0,0,,5.402,0.000
+6,isolated_parallel,11,1,0,0,,3.229,1.342
+6,isolated_parallel,11,2,0,0,,3.229,1.342
+6,isolated_parallel,11,3,0,0,,3.229,1.342
+6,isolated_parallel,11,4,0,0,,3.229,1.342
+6,isolated_parallel,11,5,1,0,"UndefinedColumn: column ""status"" does not exist",3.229,1.342
+6,isolated_parallel,11,6,0,0,,3.229,1.342
+4,shared_parallel,17,1,1,1,"NotNullViolation: null value in column ""currency"" of relation ""orders"" violates not-null constraint",0.934,0.000
+4,shared_parallel,17,2,1,1,"NotNullViolation: null value in column ""currency"" of relation ""orders"" violates not-null constraint",0.934,0.000
+4,shared_parallel,17,3,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",0.934,0.000
+4,shared_parallel,17,4,1,1,"AssertionError: test 0: expected 5, got 0",0.934,0.000
+2,isolated_parallel,5,1,0,0,,1.343,0.478
+2,isolated_parallel,5,2,0,0,,1.343,0.478
+2,isolated_parallel,15,1,0,0,,1.758,0.732
+2,isolated_parallel,15,2,0,0,,1.758,0.732
+6,shared_parallel,15,1,1,1,"AssertionError: test 0: expected 5, got 0",1.534,0.000
+6,shared_parallel,15,2,1,1,"AssertionError: test 0: expected 5, got None",1.534,0.000
+6,shared_parallel,15,3,1,1,"AssertionError: test 1: expected 5, got 0",1.534,0.000
+6,shared_parallel,15,4,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",1.534,0.000
+6,shared_parallel,15,5,1,0,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",1.534,0.000
+6,shared_parallel,15,6,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist at character 31",1.534,0.000
+4,isolated_parallel,12,1,0,0,,2.532,1.400
+4,isolated_parallel,12,2,0,0,,2.532,1.400
+4,isolated_parallel,12,3,0,0,,2.532,1.400
+4,isolated_parallel,12,4,0,0,,2.532,1.400
+6,isolated_parallel,5,1,0,0,,3.911,2.335
+6,isolated_parallel,5,2,0,0,,3.911,2.335
+6,isolated_parallel,5,3,0,0,,3.911,2.335
+6,isolated_parallel,5,4,0,0,,3.911,2.335
+6,isolated_parallel,5,5,1,0,"UndefinedColumn: column ""status"" does not exist",3.911,2.335
+6,isolated_parallel,5,6,0,0,,3.911,2.335
+4,shared_reset_serial,0,1,0,0,,5.420,0.000
+4,shared_reset_serial,0,2,0,0,,5.420,0.000
+4,shared_reset_serial,0,3,0,0,,5.420,0.000
+4,shared_reset_serial,0,4,0,0,,5.420,0.000
+4,shared_reset_serial,11,1,0,0,,3.833,0.000
+4,shared_reset_serial,11,2,0,0,,3.833,0.000
+4,shared_reset_serial,11,3,0,0,,3.833,0.000
+4,shared_reset_serial,11,4,0,0,,3.833,0.000
+2,shared_parallel,9,1,1,1,"AssertionError: test 0: expected 5, got 0",1.247,0.000
+2,shared_parallel,9,2,0,0,,1.247,0.000
+4,shared_reset_serial,17,1,0,0,,3.972,0.000
+4,shared_reset_serial,17,2,0,0,,3.972,0.000
+4,shared_reset_serial,17,3,0,0,,3.972,0.000
+4,shared_reset_serial,17,4,0,0,,3.972,0.000
+2,shared_reset_serial,5,1,0,0,,2.238,0.000
+2,shared_reset_serial,5,2,0,0,,2.238,0.000
+4,isolated_parallel,4,1,0,0,,3.093,1.381
+4,isolated_parallel,4,2,0,0,,3.093,1.381
+4,isolated_parallel,4,3,0,0,,3.093,1.381
+4,isolated_parallel,4,4,0,0,,3.093,1.381
+6,shared_reset_serial,2,1,0,0,,5.941,0.000
+6,shared_reset_serial,2,2,0,0,,5.941,0.000
+6,shared_reset_serial,2,3,0,0,,5.941,0.000
+6,shared_reset_serial,2,4,0,0,,5.941,0.000
+6,shared_reset_serial,2,5,1,0,"UndefinedColumn: column ""status"" does not exist",5.941,0.000
+6,shared_reset_serial,2,6,0,0,,5.941,0.000
+6,shared_parallel,11,1,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",1.271,0.000
+6,shared_parallel,11,2,1,1,"AssertionError: test 0: expected 5, got None",1.271,0.000
+6,shared_parallel,11,3,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",1.271,0.000
+6,shared_parallel,11,4,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",1.271,0.000
+6,shared_parallel,11,5,1,0,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",1.271,0.000
+6,shared_parallel,11,6,1,1,"AssertionError: test 0: expected 5, got 0",1.271,0.000
+2,shared_reset_serial,17,1,0,0,,1.902,0.000
+2,shared_reset_serial,17,2,0,0,,1.902,0.000
+2,shared_parallel,2,1,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",0.560,0.000
+2,shared_parallel,2,2,1,1,"AssertionError: test 0: expected 5, got None",0.560,0.000
+6,isolated_parallel,2,1,0,0,,4.664,2.193
+6,isolated_parallel,2,2,0,0,,4.664,2.193
+6,isolated_parallel,2,3,0,0,,4.664,2.193
+6,isolated_parallel,2,4,0,0,,4.664,2.193
+6,isolated_parallel,2,5,1,0,"UndefinedColumn: column ""status"" does not exist",4.664,2.193
+6,isolated_parallel,2,6,0,0,,4.664,2.193
+6,shared_reset_serial,9,1,0,0,,6.473,0.000
+6,shared_reset_serial,9,2,0,0,,6.473,0.000
+6,shared_reset_serial,9,3,0,0,,6.473,0.000
+6,shared_reset_serial,9,4,0,0,,6.473,0.000
+6,shared_reset_serial,9,5,1,0,"UndefinedColumn: column ""status"" does not exist",6.473,0.000
+6,shared_reset_serial,9,6,0,0,,6.473,0.000
+4,shared_reset_serial,8,1,0,0,,4.496,0.000
+4,shared_reset_serial,8,2,0,0,,4.496,0.000
+4,shared_reset_serial,8,3,0,0,,4.496,0.000
+4,shared_reset_serial,8,4,0,0,,4.496,0.000
+6,shared_parallel,19,1,1,1,"AssertionError: test 1: expected 5, got 0",1.716,0.000
+6,shared_parallel,19,2,1,1,"AssertionError: test 2: expected 5, got None",1.716,0.000
+6,shared_parallel,19,3,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",1.716,0.000
+6,shared_parallel,19,4,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",1.716,0.000
+6,shared_parallel,19,5,1,0,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",1.716,0.000
+6,shared_parallel,19,6,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",1.716,0.000
+4,shared_parallel,16,1,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",1.176,0.000
+4,shared_parallel,16,2,1,1,"NotNullViolation: null value in column ""currency"" of relation ""orders"" violates not-null constraint",1.176,0.000
+4,shared_parallel,16,3,1,1,"NotNullViolation: null value in column ""currency"" of relation ""orders"" violates not-null constraint",1.176,0.000
+4,shared_parallel,16,4,1,1,"AssertionError: test 0: expected 5, got 2",1.176,0.000
+6,isolated_parallel,15,1,0,0,,2.897,1.504
+6,isolated_parallel,15,2,0,0,,2.897,1.504
+6,isolated_parallel,15,3,0,0,,2.897,1.504
+6,isolated_parallel,15,4,0,0,,2.897,1.504
+6,isolated_parallel,15,5,1,0,"UndefinedColumn: column ""status"" does not exist",2.897,1.504
+6,isolated_parallel,15,6,0,0,,2.897,1.504
+2,isolated_parallel,14,1,0,0,,1.926,0.565
+2,isolated_parallel,14,2,0,0,,1.926,0.565
+4,shared_parallel,5,1,1,1,"NotNullViolation: null value in column ""currency"" of relation ""orders"" violates not-null constraint",1.260,0.000
+4,shared_parallel,5,2,1,1,"NotNullViolation: null value in column ""currency"" of relation ""orders"" violates not-null constraint",1.260,0.000
+4,shared_parallel,5,3,1,1,"AssertionError: test 0: expected 5, got 0",1.260,0.000
+4,shared_parallel,5,4,1,1,"AssertionError: test 0: expected 5, got 0",1.260,0.000
+6,shared_reset_serial,19,1,0,0,,5.732,0.000
+6,shared_reset_serial,19,2,0,0,,5.732,0.000
+6,shared_reset_serial,19,3,0,0,,5.732,0.000
+6,shared_reset_serial,19,4,0,0,,5.732,0.000
+6,shared_reset_serial,19,5,1,0,"UndefinedColumn: column ""status"" does not exist",5.732,0.000
+6,shared_reset_serial,19,6,0,0,,5.732,0.000
+6,shared_reset_serial,13,1,0,0,,5.771,0.000
+6,shared_reset_serial,13,2,0,0,,5.771,0.000
+6,shared_reset_serial,13,3,0,0,,5.771,0.000
+6,shared_reset_serial,13,4,0,0,,5.771,0.000
+6,shared_reset_serial,13,5,1,0,"UndefinedColumn: column ""status"" does not exist",5.771,0.000
+6,shared_reset_serial,13,6,0,0,,5.771,0.000
+4,shared_parallel,2,1,1,1,"NotNullViolation: null value in column ""currency"" of relation ""orders"" violates not-null constraint",1.208,0.000
+4,shared_parallel,2,2,1,1,"NotNullViolation: null value in column ""currency"" of relation ""orders"" violates not-null constraint",1.208,0.000
+4,shared_parallel,2,3,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",1.208,0.000
+4,shared_parallel,2,4,1,1,"AssertionError: test 0: expected 5, got 0",1.208,0.000
+6,isolated_parallel,8,1,0,0,,3.702,1.800
+6,isolated_parallel,8,2,0,0,,3.702,1.800
+6,isolated_parallel,8,3,0,0,,3.702,1.800
+6,isolated_parallel,8,4,0,0,,3.702,1.800
+6,isolated_parallel,8,5,1,0,"UndefinedColumn: column ""status"" does not exist",3.702,1.800
+6,isolated_parallel,8,6,0,0,,3.702,1.800
+2,shared_parallel,1,1,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",0.686,0.000
+2,shared_parallel,1,2,1,1,"AssertionError: test 0: expected 5, got 4.0000000000000000",0.686,0.000
+2,shared_parallel,14,1,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",0.677,0.000
+2,shared_parallel,14,2,1,1,"AssertionError: test 0: expected 5, got None",0.677,0.000
+6,isolated_parallel,0,1,0,0,,3.496,1.751
+6,isolated_parallel,0,2,0,0,,3.496,1.751
+6,isolated_parallel,0,3,0,0,,3.496,1.751
+6,isolated_parallel,0,4,0,0,,3.496,1.751
+6,isolated_parallel,0,5,1,0,"UndefinedColumn: column ""status"" does not exist",3.496,1.751
+6,isolated_parallel,0,6,0,0,,3.496,1.751
+2,shared_parallel,11,1,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",1.208,0.000
+2,shared_parallel,11,2,1,1,"AssertionError: test 0: expected 5, got None",1.208,0.000
+4,shared_parallel,13,1,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",1.429,0.000
+4,shared_parallel,13,2,1,1,"AssertionError: test 0: expected 5, got None",1.429,0.000
+4,shared_parallel,13,3,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",1.429,0.000
+4,shared_parallel,13,4,1,1,"NotNullViolation: column ""currency"" of relation ""orders"" contains null values",1.429,0.000
+6,isolated_parallel,4,1,0,0,,4.715,3.288
+6,isolated_parallel,4,2,0,0,,4.715,3.288
+6,isolated_parallel,4,3,0,0,,4.715,3.288
+6,isolated_parallel,4,4,0,0,,4.715,3.288
+6,isolated_parallel,4,5,1,0,"UndefinedColumn: column ""status"" does not exist",4.715,3.288
+6,isolated_parallel,4,6,0,0,,4.715,3.288
+6,isolated_parallel,13,1,0,0,,4.939,1.758
+6,isolated_parallel,13,2,0,0,,4.939,1.758
+6,isolated_parallel,13,3,0,0,,4.939,1.758
+6,isolated_parallel,13,4,0,0,,4.939,1.758
+6,isolated_parallel,13,5,1,0,"UndefinedColumn: column ""status"" does not exist",4.939,1.758
+6,isolated_parallel,13,6,0,0,,4.939,1.758
+6,shared_parallel,8,1,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",1.552,0.000
+6,shared_parallel,8,2,1,1,"AssertionError: test 1: expected 5, got None",1.552,0.000
+6,shared_parallel,8,3,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",1.552,0.000
+6,shared_parallel,8,4,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",1.552,0.000
+6,shared_parallel,8,5,1,0,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",1.552,0.000
+6,shared_parallel,8,6,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",1.552,0.000
+2,isolated_parallel,1,1,0,0,,1.552,0.647
+2,isolated_parallel,1,2,0,0,,1.552,0.647
+2,shared_reset_serial,0,1,0,0,,2.409,0.000
+2,shared_reset_serial,0,2,0,0,,2.409,0.000
+2,shared_reset_serial,2,1,0,0,,2.290,0.000
+2,shared_reset_serial,2,2,0,0,,2.290,0.000
+4,shared_parallel,8,1,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",1.322,0.000
+4,shared_parallel,8,2,1,1,"NotNullViolation: null value in column ""currency"" of relation ""orders"" violates not-null constraint",1.322,0.000
+4,shared_parallel,8,3,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",1.322,0.000
+4,shared_parallel,8,4,1,1,"AssertionError: test 0: expected 5, got 0",1.322,0.000
+6,shared_reset_serial,10,1,0,0,,7.121,0.000
+6,shared_reset_serial,10,2,0,0,,7.121,0.000
+6,shared_reset_serial,10,3,0,0,,7.121,0.000
+6,shared_reset_serial,10,4,0,0,,7.121,0.000
+6,shared_reset_serial,10,5,1,0,"UndefinedColumn: column ""status"" does not exist",7.121,0.000
+6,shared_reset_serial,10,6,0,0,,7.121,0.000
+6,shared_parallel,2,1,1,1,"AssertionError: test 3: expected 5, got 4",2.505,0.000
+6,shared_parallel,2,2,0,0,,2.505,0.000
+6,shared_parallel,2,3,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",2.505,0.000
+6,shared_parallel,2,4,1,1,"NotNullViolation: column ""currency"" of relation ""orders"" contains null values",2.505,0.000
+6,shared_parallel,2,5,1,0,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",2.505,0.000
+6,shared_parallel,2,6,1,1,"AssertionError: test 0: expected 5, got 0",2.505,0.000
+2,shared_parallel,0,1,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",1.328,0.000
+2,shared_parallel,0,2,0,0,,1.328,0.000
+6,shared_parallel,5,1,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",1.737,0.000
+6,shared_parallel,5,2,1,1,"NotNullViolation: null value in column ""currency"" of relation ""orders"" violates not-null constraint",1.737,0.000
+6,shared_parallel,5,3,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",1.737,0.000
+6,shared_parallel,5,4,1,1,"AssertionError: test 0: expected 5, got 0",1.737,0.000
+6,shared_parallel,5,5,1,0,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",1.737,0.000
+6,shared_parallel,5,6,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",1.737,0.000
+4,shared_reset_serial,3,1,0,0,,4.848,0.000
+4,shared_reset_serial,3,2,0,0,,4.848,0.000
+4,shared_reset_serial,3,3,0,0,,4.848,0.000
+4,shared_reset_serial,3,4,0,0,,4.848,0.000
+4,shared_parallel,14,1,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",1.389,0.000
+4,shared_parallel,14,2,1,1,"AssertionError: test 0: expected 5, got None",1.389,0.000
+4,shared_parallel,14,3,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",1.389,0.000
+4,shared_parallel,14,4,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",1.389,0.000
+6,shared_reset_serial,11,1,0,0,,6.592,0.000
+6,shared_reset_serial,11,2,0,0,,6.592,0.000
+6,shared_reset_serial,11,3,0,0,,6.592,0.000
+6,shared_reset_serial,11,4,0,0,,6.592,0.000
+6,shared_reset_serial,11,5,1,0,"UndefinedColumn: column ""status"" does not exist",6.592,0.000
+6,shared_reset_serial,11,6,0,0,,6.592,0.000
+4,shared_reset_serial,16,1,0,0,,4.661,0.000
+4,shared_reset_serial,16,2,0,0,,4.661,0.000
+4,shared_reset_serial,16,3,0,0,,4.661,0.000
+4,shared_reset_serial,16,4,0,0,,4.661,0.000
+6,isolated_parallel,16,1,0,0,,3.984,1.931
+6,isolated_parallel,16,2,0,0,,3.984,1.931
+6,isolated_parallel,16,3,0,0,,3.984,1.931
+6,isolated_parallel,16,4,0,0,,3.984,1.931
+6,isolated_parallel,16,5,1,0,"UndefinedColumn: column ""status"" does not exist",3.984,1.931
+6,isolated_parallel,16,6,0,0,,3.984,1.931
+4,shared_reset_serial,4,1,0,0,,4.532,0.000
+4,shared_reset_serial,4,2,0,0,,4.532,0.000
+4,shared_reset_serial,4,3,0,0,,4.532,0.000
+4,shared_reset_serial,4,4,0,0,,4.532,0.000
+6,shared_parallel,17,1,1,1,"NotNullViolation: null value in column ""currency"" of relation ""orders"" violates not-null constraint",1.164,0.000
+6,shared_parallel,17,2,1,1,"NotNullViolation: null value in column ""currency"" of relation ""orders"" violates not-null constraint",1.164,0.000
+6,shared_parallel,17,3,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",1.164,0.000
+6,shared_parallel,17,4,1,1,"AssertionError: test 1: expected 5, got 0",1.164,0.000
+6,shared_parallel,17,5,1,0,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",1.164,0.000
+6,shared_parallel,17,6,1,1,"NotNullViolation: null value in column ""currency"" of relation ""orders"" violates not-null constraint",1.164,0.000
+6,shared_parallel,13,1,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",1.294,0.000
+6,shared_parallel,13,2,1,1,"AssertionError: test 0: expected 5, got 4.0000000000000000",1.294,0.000
+6,shared_parallel,13,3,1,1,"AssertionError: test 4: expected 5, got 0",1.294,0.000
+6,shared_parallel,13,4,1,1,"NotNullViolation: column ""currency"" of relation ""orders"" contains null values",1.294,0.000
+6,shared_parallel,13,5,1,0,"UndefinedColumn: column ""status"" does not exist",1.294,0.000
+6,shared_parallel,13,6,1,1,"AssertionError: test 0: expected 5, got 0",1.294,0.000
+4,shared_reset_serial,12,1,0,0,,4.091,0.000
+4,shared_reset_serial,12,2,0,0,,4.091,0.000
+4,shared_reset_serial,12,3,0,0,,4.091,0.000
+4,shared_reset_serial,12,4,0,0,,4.091,0.000
+4,shared_parallel,7,1,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",0.945,0.000
+4,shared_parallel,7,2,1,1,"NotNullViolation: null value in column ""currency"" of relation ""orders"" violates not-null constraint",0.945,0.000
+4,shared_parallel,7,3,1,1,"AssertionError: test 1: expected 5, got 0",0.945,0.000
+4,shared_parallel,7,4,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",0.945,0.000
+2,shared_parallel,6,1,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist at character 31",1.004,0.000
+2,shared_parallel,6,2,1,1,"AssertionError: test 0: expected 5, got None",1.004,0.000
+2,isolated_parallel,6,1,0,0,,2.064,0.700
+2,isolated_parallel,6,2,0,0,,2.064,0.700
+4,shared_reset_serial,15,1,0,0,,5.051,0.000
+4,shared_reset_serial,15,2,0,0,,5.051,0.000
+4,shared_reset_serial,15,3,0,0,,5.051,0.000
+4,shared_reset_serial,15,4,0,0,,5.051,0.000
+4,isolated_parallel,9,1,0,0,,3.178,1.355
+4,isolated_parallel,9,2,0,0,,3.178,1.355
+4,isolated_parallel,9,3,0,0,,3.178,1.355
+4,isolated_parallel,9,4,0,0,,3.178,1.355
+4,isolated_parallel,8,1,0,0,,2.795,1.197
+4,isolated_parallel,8,2,0,0,,2.795,1.197
+4,isolated_parallel,8,3,0,0,,2.795,1.197
+4,isolated_parallel,8,4,0,0,,2.795,1.197
+4,isolated_parallel,16,1,0,0,,2.347,0.972
+4,isolated_parallel,16,2,0,0,,2.347,0.972
+4,isolated_parallel,16,3,0,0,,2.347,0.972
+4,isolated_parallel,16,4,0,0,,2.347,0.972
+2,shared_parallel,10,1,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist at character 31",0.732,0.000
+2,shared_parallel,10,2,1,1,"AssertionError: test 0: expected 5, got None",0.732,0.000
+4,shared_parallel,18,1,1,1,"AssertionError: test 0: expected 5, got 0",0.730,0.000
+4,shared_parallel,18,2,1,1,"NotNullViolation: null value in column ""currency"" of relation ""orders"" violates not-null constraint",0.730,0.000
+4,shared_parallel,18,3,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",0.730,0.000
+4,shared_parallel,18,4,1,1,"AssertionError: test 0: expected 5, got 0",0.730,0.000
+2,shared_reset_serial,9,1,0,0,,2.188,0.000
+2,shared_reset_serial,9,2,0,0,,2.188,0.000
+6,isolated_parallel,3,1,0,0,,4.078,2.076
+6,isolated_parallel,3,2,0,0,,4.078,2.076
+6,isolated_parallel,3,3,0,0,,4.078,2.076
+6,isolated_parallel,3,4,0,0,,4.078,2.076
+6,isolated_parallel,3,5,1,0,"UndefinedColumn: column ""status"" does not exist",4.078,2.076
+6,isolated_parallel,3,6,0,0,,4.078,2.076
+4,shared_parallel,15,1,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",1.327,0.000
+4,shared_parallel,15,2,1,1,"AssertionError: test 0: expected 5, got None",1.327,0.000
+4,shared_parallel,15,3,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",1.327,0.000
+4,shared_parallel,15,4,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",1.327,0.000
+4,isolated_parallel,11,1,0,0,,2.948,0.958
+4,isolated_parallel,11,2,0,0,,2.948,0.958
+4,isolated_parallel,11,3,0,0,,2.948,0.958
+4,isolated_parallel,11,4,0,0,,2.948,0.958
+4,shared_reset_serial,19,1,0,0,,4.076,0.000
+4,shared_reset_serial,19,2,0,0,,4.076,0.000
+4,shared_reset_serial,19,3,0,0,,4.076,0.000
+4,shared_reset_serial,19,4,0,0,,4.076,0.000
+6,shared_reset_serial,0,1,0,0,,5.293,0.000
+6,shared_reset_serial,0,2,0,0,,5.293,0.000
+6,shared_reset_serial,0,3,0,0,,5.293,0.000
+6,shared_reset_serial,0,4,0,0,,5.293,0.000
+6,shared_reset_serial,0,5,1,0,"UndefinedColumn: column ""status"" does not exist",5.293,0.000
+6,shared_reset_serial,0,6,0,0,,5.293,0.000
+6,isolated_parallel,18,1,0,0,,3.432,1.781
+6,isolated_parallel,18,2,0,0,,3.432,1.781
+6,isolated_parallel,18,3,0,0,,3.432,1.781
+6,isolated_parallel,18,4,0,0,,3.432,1.781
+6,isolated_parallel,18,5,1,0,"UndefinedColumn: column ""status"" does not exist",3.432,1.781
+6,isolated_parallel,18,6,0,0,,3.432,1.781
+2,isolated_parallel,0,1,0,0,,1.731,0.393
+2,isolated_parallel,0,2,0,0,,1.731,0.393
+6,shared_reset_serial,18,1,0,0,,6.092,0.000
+6,shared_reset_serial,18,2,0,0,,6.092,0.000
+6,shared_reset_serial,18,3,0,0,,6.092,0.000
+6,shared_reset_serial,18,4,0,0,,6.092,0.000
+6,shared_reset_serial,18,5,1,0,"UndefinedColumn: column ""status"" does not exist",6.092,0.000
+6,shared_reset_serial,18,6,0,0,,6.092,0.000
+4,shared_reset_serial,13,1,0,0,,4.827,0.000
+4,shared_reset_serial,13,2,0,0,,4.827,0.000
+4,shared_reset_serial,13,3,0,0,,4.827,0.000
+4,shared_reset_serial,13,4,0,0,,4.827,0.000
+2,isolated_parallel,2,1,0,0,,1.953,0.413
+2,isolated_parallel,2,2,0,0,,1.953,0.413
+2,shared_reset_serial,19,1,0,0,,2.241,0.000
+2,shared_reset_serial,19,2,0,0,,2.241,0.000
+2,shared_reset_serial,18,1,0,0,,2.370,0.000
+2,shared_reset_serial,18,2,0,0,,2.370,0.000
+4,isolated_parallel,14,1,0,0,,3.307,2.044
+4,isolated_parallel,14,2,0,0,,3.307,2.044
+4,isolated_parallel,14,3,0,0,,3.307,2.044
+4,isolated_parallel,14,4,0,0,,3.307,2.044
+4,isolated_parallel,10,1,0,0,,3.246,2.576
+4,isolated_parallel,10,2,0,0,,3.246,2.576
+4,isolated_parallel,10,3,0,0,,3.246,2.576
+4,isolated_parallel,10,4,0,0,,3.246,2.576
+6,shared_reset_serial,12,1,0,0,,6.793,0.000
+6,shared_reset_serial,12,2,0,0,,6.793,0.000
+6,shared_reset_serial,12,3,0,0,,6.793,0.000
+6,shared_reset_serial,12,4,0,0,,6.793,0.000
+6,shared_reset_serial,12,5,1,0,"UndefinedColumn: column ""status"" does not exist",6.793,0.000
+6,shared_reset_serial,12,6,0,0,,6.793,0.000
+2,shared_reset_serial,15,1,0,0,,2.370,0.000
+2,shared_reset_serial,15,2,0,0,,2.370,0.000
+2,isolated_parallel,9,1,0,0,,1.809,0.438
+2,isolated_parallel,9,2,0,0,,1.809,0.438
+6,isolated_parallel,19,1,0,0,,3.783,1.534
+6,isolated_parallel,19,2,0,0,,3.783,1.534
+6,isolated_parallel,19,3,0,0,,3.783,1.534
+6,isolated_parallel,19,4,0,0,,3.783,1.534
+6,isolated_parallel,19,5,1,0,"UndefinedColumn: column ""status"" does not exist",3.783,1.534
+6,isolated_parallel,19,6,0,0,,3.783,1.534
+6,shared_parallel,16,1,1,1,"NotNullViolation: null value in column ""currency"" of relation ""orders"" violates not-null constraint",1.478,0.000
+6,shared_parallel,16,2,1,1,"NotNullViolation: null value in column ""currency"" of relation ""orders"" violates not-null constraint",1.478,0.000
+6,shared_parallel,16,3,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",1.478,0.000
+6,shared_parallel,16,4,1,1,"AssertionError: test 3: expected 5, got 0",1.478,0.000
+6,shared_parallel,16,5,1,0,"NotNullViolation: null value in column ""currency"" of relation ""orders"" violates not-null constraint",1.478,0.000
+6,shared_parallel,16,6,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",1.478,0.000
+2,shared_parallel,18,1,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",0.545,0.000
+2,shared_parallel,18,2,1,1,"AssertionError: test 0: expected 5, got None",0.545,0.000
+6,shared_parallel,9,1,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",1.379,0.000
+6,shared_parallel,9,2,1,1,"NotNullViolation: null value in column ""currency"" of relation ""orders"" violates not-null constraint",1.379,0.000
+6,shared_parallel,9,3,1,1,"NotNullViolation: null value in column ""currency"" of relation ""orders"" violates not-null constraint",1.379,0.000
+6,shared_parallel,9,4,1,1,"AssertionError: test 1: expected 5, got 0",1.379,0.000
+6,shared_parallel,9,5,1,0,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",1.379,0.000
+6,shared_parallel,9,6,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",1.379,0.000
+6,isolated_parallel,1,1,0,0,,4.179,2.425
+6,isolated_parallel,1,2,0,0,,4.179,2.425
+6,isolated_parallel,1,3,0,0,,4.179,2.425
+6,isolated_parallel,1,4,0,0,,4.179,2.425
+6,isolated_parallel,1,5,1,0,"UndefinedColumn: column ""status"" does not exist",4.179,2.425
+6,isolated_parallel,1,6,0,0,,4.179,2.425
+4,isolated_parallel,7,1,0,0,,2.752,1.004
+4,isolated_parallel,7,2,0,0,,2.752,1.004
+4,isolated_parallel,7,3,0,0,,2.752,1.004
+4,isolated_parallel,7,4,0,0,,2.752,1.004
+6,isolated_parallel,17,1,0,0,,3.932,2.051
+6,isolated_parallel,17,2,0,0,,3.932,2.051
+6,isolated_parallel,17,3,0,0,,3.932,2.051
+6,isolated_parallel,17,4,0,0,,3.932,2.051
+6,isolated_parallel,17,5,1,0,"UndefinedColumn: column ""status"" does not exist",3.932,2.051
+6,isolated_parallel,17,6,0,0,,3.932,2.051
+6,shared_reset_serial,5,1,0,0,,6.544,0.000
+6,shared_reset_serial,5,2,0,0,,6.544,0.000
+6,shared_reset_serial,5,3,0,0,,6.544,0.000
+6,shared_reset_serial,5,4,0,0,,6.544,0.000
+6,shared_reset_serial,5,5,1,0,"UndefinedColumn: column ""status"" does not exist",6.544,0.000
+6,shared_reset_serial,5,6,0,0,,6.544,0.000
+4,shared_parallel,12,1,1,1,"NotNullViolation: null value in column ""currency"" of relation ""orders"" violates not-null constraint",1.342,0.000
+4,shared_parallel,12,2,1,1,"NotNullViolation: null value in column ""currency"" of relation ""orders"" violates not-null constraint",1.342,0.000
+4,shared_parallel,12,3,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",1.342,0.000
+4,shared_parallel,12,4,1,1,"AssertionError: test 1: expected 5, got 0",1.342,0.000
+2,shared_parallel,12,1,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",0.826,0.000
+2,shared_parallel,12,2,1,1,"AssertionError: test 0: expected 5, got 1.00000000000000000000",0.826,0.000
+2,shared_reset_serial,6,1,0,0,,2.301,0.000
+2,shared_reset_serial,6,2,0,0,,2.301,0.000
+2,isolated_parallel,16,1,0,0,,1.541,0.416
+2,isolated_parallel,16,2,0,0,,1.541,0.416
+6,shared_parallel,6,1,1,1,"AssertionError: test 1: expected 5, got 0",1.929,0.000
+6,shared_parallel,6,2,1,1,"NotNullViolation: null value in column ""currency"" of relation ""orders"" violates not-null constraint",1.929,0.000
+6,shared_parallel,6,3,1,1,"NotNullViolation: null value in column ""currency"" of relation ""orders"" violates not-null constraint",1.929,0.000
+6,shared_parallel,6,4,1,1,"AssertionError: test 0: expected 5, got 0",1.929,0.000
+6,shared_parallel,6,5,1,0,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",1.929,0.000
+6,shared_parallel,6,6,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",1.929,0.000
+2,shared_parallel,7,1,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",0.744,0.000
+2,shared_parallel,7,2,1,1,"AssertionError: test 0: expected 5, got None",0.744,0.000
+6,shared_parallel,0,1,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",1.343,0.000
+6,shared_parallel,0,2,1,1,"NotNullViolation: null value in column ""currency"" of relation ""orders"" violates not-null constraint",1.343,0.000
+6,shared_parallel,0,3,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",1.343,0.000
+6,shared_parallel,0,4,1,1,"AssertionError: test 0: expected 5, got 0",1.343,0.000
+6,shared_parallel,0,5,1,0,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",1.343,0.000
+6,shared_parallel,0,6,1,1,"NotNullViolation: null value in column ""currency"" of relation ""orders"" violates not-null constraint",1.343,0.000
+2,shared_reset_serial,16,1,0,0,,2.139,0.000
+2,shared_reset_serial,16,2,0,0,,2.139,0.000
+2,shared_reset_serial,1,1,0,0,,2.342,0.000
+2,shared_reset_serial,1,2,0,0,,2.342,0.000
+4,shared_parallel,3,1,1,1,"AssertionError: test 1: expected 5, got 0",1.259,0.000
+4,shared_parallel,3,2,1,1,"NotNullViolation: null value in column ""currency"" of relation ""orders"" violates not-null constraint",1.259,0.000
+4,shared_parallel,3,3,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",1.259,0.000
+4,shared_parallel,3,4,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",1.259,0.000
+4,shared_reset_serial,2,1,0,0,,4.719,0.000
+4,shared_reset_serial,2,2,0,0,,4.719,0.000
+4,shared_reset_serial,2,3,0,0,,4.719,0.000
+4,shared_reset_serial,2,4,0,0,,4.719,0.000
+2,shared_reset_serial,13,1,0,0,,2.229,0.000
+2,shared_reset_serial,13,2,0,0,,2.229,0.000
+4,isolated_parallel,1,1,0,0,,2.658,1.077
+4,isolated_parallel,1,2,0,0,,2.658,1.077
+4,isolated_parallel,1,3,0,0,,2.658,1.077
+4,isolated_parallel,1,4,0,0,,2.658,1.077
+2,isolated_parallel,19,1,0,0,,1.831,0.579
+2,isolated_parallel,19,2,0,0,,1.831,0.579
+2,isolated_parallel,4,1,0,0,,1.938,0.521
+2,isolated_parallel,4,2,0,0,,1.938,0.521
+2,shared_parallel,19,1,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",1.346,0.000
+2,shared_parallel,19,2,0,0,,1.346,0.000
+2,isolated_parallel,8,1,0,0,,1.261,0.362
+2,isolated_parallel,8,2,0,0,,1.261,0.362
+2,isolated_parallel,11,1,0,0,,1.176,0.365
+2,isolated_parallel,11,2,0,0,,1.176,0.365
+2,shared_reset_serial,12,1,0,0,,1.915,0.000
+2,shared_reset_serial,12,2,0,0,,1.915,0.000
+4,isolated_parallel,0,1,0,0,,1.863,0.759
+4,isolated_parallel,0,2,0,0,,1.863,0.759
+4,isolated_parallel,0,3,0,0,,1.863,0.759
+4,isolated_parallel,0,4,0,0,,1.863,0.759
+4,isolated_parallel,3,1,0,0,,1.698,0.723
+4,isolated_parallel,3,2,0,0,,1.698,0.723
+4,isolated_parallel,3,3,0,0,,1.698,0.723
+4,isolated_parallel,3,4,0,0,,1.698,0.723
+6,shared_reset_serial,1,1,0,0,,5.067,0.000
+6,shared_reset_serial,1,2,0,0,,5.067,0.000
+6,shared_reset_serial,1,3,0,0,,5.067,0.000
+6,shared_reset_serial,1,4,0,0,,5.067,0.000
+6,shared_reset_serial,1,5,1,0,"UndefinedColumn: column ""status"" does not exist",5.067,0.000
+6,shared_reset_serial,1,6,0,0,,5.067,0.000
+4,isolated_parallel,19,1,0,0,,1.722,0.755
+4,isolated_parallel,19,2,0,0,,1.722,0.755
+4,isolated_parallel,19,3,0,0,,1.722,0.755
+4,isolated_parallel,19,4,0,0,,1.722,0.755
+2,shared_parallel,13,1,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",1.001,0.000
+2,shared_parallel,13,2,0,0,,1.001,0.000
+2,isolated_parallel,7,1,0,0,,1.167,0.359
+2,isolated_parallel,7,2,0,0,,1.167,0.359
+6,shared_parallel,7,1,1,1,"AssertionError: test 2: expected 5, got 0",0.993,0.000
+6,shared_parallel,7,2,1,1,"NotNullViolation: null value in column ""currency"" of relation ""orders"" violates not-null constraint",0.993,0.000
+6,shared_parallel,7,3,1,1,"AssertionError: test 0: expected 5, got 3",0.993,0.000
+6,shared_parallel,7,4,1,1,"AssertionError: test 0: expected 5, got 0",0.993,0.000
+6,shared_parallel,7,5,1,0,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist at character 31",0.993,0.000
+6,shared_parallel,7,6,1,1,"NotNullViolation: null value in column ""currency"" of relation ""orders"" violates not-null constraint",0.993,0.000
+2,shared_parallel,8,1,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",0.922,0.000
+2,shared_parallel,8,2,0,0,,0.922,0.000
+2,isolated_parallel,12,1,0,0,,1.251,0.478
+2,isolated_parallel,12,2,0,0,,1.251,0.478
+2,shared_reset_serial,3,1,0,0,,1.965,0.000
+2,shared_reset_serial,3,2,0,0,,1.965,0.000
+6,shared_parallel,12,1,1,1,"AssertionError: test 0: expected 5, got 1",1.065,0.000
+6,shared_parallel,12,2,1,1,"NotNullViolation: null value in column ""currency"" of relation ""orders"" violates not-null constraint",1.065,0.000
+6,shared_parallel,12,3,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",1.065,0.000
+6,shared_parallel,12,4,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",1.065,0.000
+6,shared_parallel,12,5,1,0,"AssertionError: test 0: expected 5, got 0",1.065,0.000
+6,shared_parallel,12,6,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",1.065,0.000
+6,shared_reset_serial,16,1,0,0,,4.973,0.000
+6,shared_reset_serial,16,2,0,0,,4.973,0.000
+6,shared_reset_serial,16,3,0,0,,4.973,0.000
+6,shared_reset_serial,16,4,0,0,,4.973,0.000
+6,shared_reset_serial,16,5,1,0,"UndefinedColumn: column ""status"" does not exist",4.973,0.000
+6,shared_reset_serial,16,6,0,0,,4.973,0.000
+6,shared_parallel,1,1,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",0.937,0.000
+6,shared_parallel,1,2,1,1,"NotNullViolation: null value in column ""currency"" of relation ""orders"" violates not-null constraint",0.937,0.000
+6,shared_parallel,1,3,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",0.937,0.000
+6,shared_parallel,1,4,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",0.937,0.000
+6,shared_parallel,1,5,1,0,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",0.937,0.000
+6,shared_parallel,1,6,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",0.937,0.000
+6,shared_reset_serial,6,1,0,0,,4.910,0.000
+6,shared_reset_serial,6,2,0,0,,4.910,0.000
+6,shared_reset_serial,6,3,0,0,,4.910,0.000
+6,shared_reset_serial,6,4,0,0,,4.910,0.000
+6,shared_reset_serial,6,5,1,0,"UndefinedColumn: column ""status"" does not exist",4.910,0.000
+6,shared_reset_serial,6,6,0,0,,4.910,0.000
+2,isolated_parallel,13,1,0,0,,1.171,0.364
+2,isolated_parallel,13,2,0,0,,1.171,0.364
+4,shared_reset_serial,6,1,0,0,,3.814,0.000
+4,shared_reset_serial,6,2,0,0,,3.814,0.000
+4,shared_reset_serial,6,3,0,0,,3.814,0.000
+4,shared_reset_serial,6,4,0,0,,3.814,0.000
+4,shared_reset_serial,1,1,0,0,,3.728,0.000
+4,shared_reset_serial,1,2,0,0,,3.728,0.000
+4,shared_reset_serial,1,3,0,0,,3.728,0.000
+4,shared_reset_serial,1,4,0,0,,3.728,0.000
+6,shared_reset_serial,4,1,0,0,,4.978,0.000
+6,shared_reset_serial,4,2,0,0,,4.978,0.000
+6,shared_reset_serial,4,3,0,0,,4.978,0.000
+6,shared_reset_serial,4,4,0,0,,4.978,0.000
+6,shared_reset_serial,4,5,1,0,"UndefinedColumn: column ""status"" does not exist",4.978,0.000
+6,shared_reset_serial,4,6,0,0,,4.978,0.000
+2,shared_reset_serial,14,1,0,0,,1.832,0.000
+2,shared_reset_serial,14,2,0,0,,1.832,0.000
+4,isolated_parallel,6,1,0,0,,1.718,0.754
+4,isolated_parallel,6,2,0,0,,1.718,0.754
+4,isolated_parallel,6,3,0,0,,1.718,0.754
+4,isolated_parallel,6,4,0,0,,1.718,0.754
+4,shared_parallel,9,1,1,1,"AssertionError: test 1: expected 5, got 0",0.642,0.000
+4,shared_parallel,9,2,1,1,"NotNullViolation: null value in column ""currency"" of relation ""orders"" violates not-null constraint",0.642,0.000
+4,shared_parallel,9,3,1,1,"AssertionError: test 0: expected 5, got 0",0.642,0.000
+4,shared_parallel,9,4,1,1,"AssertionError: test 0: expected 5, got 0",0.642,0.000
+4,shared_parallel,1,1,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",0.659,0.000
+4,shared_parallel,1,2,1,1,"AssertionError: test 1: expected 5, got None",0.659,0.000
+4,shared_parallel,1,3,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",0.659,0.000
+4,shared_parallel,1,4,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",0.659,0.000
+2,shared_parallel,4,1,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",0.944,0.000
+2,shared_parallel,4,2,0,0,,0.944,0.000
+6,shared_parallel,14,1,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",0.988,0.000
+6,shared_parallel,14,2,1,1,"AssertionError: test 0: expected 5, got 3.0000000000000000",0.988,0.000
+6,shared_parallel,14,3,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",0.988,0.000
+6,shared_parallel,14,4,1,1,"NotNullViolation: column ""currency"" of relation ""orders"" contains null values",0.988,0.000
+6,shared_parallel,14,5,1,0,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",0.988,0.000
+6,shared_parallel,14,6,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",0.988,0.000
+4,shared_reset_serial,9,1,0,0,,3.670,0.000
+4,shared_reset_serial,9,2,0,0,,3.670,0.000
+4,shared_reset_serial,9,3,0,0,,3.670,0.000
+4,shared_reset_serial,9,4,0,0,,3.670,0.000
+6,shared_parallel,3,1,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",0.933,0.000
+6,shared_parallel,3,2,1,1,"NotNullViolation: null value in column ""currency"" of relation ""orders"" violates not-null constraint",0.933,0.000
+6,shared_parallel,3,3,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",0.933,0.000
+6,shared_parallel,3,4,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",0.933,0.000
+6,shared_parallel,3,5,1,0,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",0.933,0.000
+6,shared_parallel,3,6,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",0.933,0.000
+6,isolated_parallel,10,1,0,0,,2.280,1.131
+6,isolated_parallel,10,2,0,0,,2.280,1.131
+6,isolated_parallel,10,3,0,0,,2.280,1.131
+6,isolated_parallel,10,4,0,0,,2.280,1.131
+6,isolated_parallel,10,5,1,0,"UndefinedColumn: column ""status"" does not exist",2.280,1.131
+6,isolated_parallel,10,6,0,0,,2.280,1.131
+6,shared_parallel,10,1,1,1,"AssertionError: test 2: expected 5, got 9",0.988,0.000
+6,shared_parallel,10,2,1,1,"NotNullViolation: null value in column ""currency"" of relation ""orders"" violates not-null constraint",0.988,0.000
+6,shared_parallel,10,3,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",0.988,0.000
+6,shared_parallel,10,4,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",0.988,0.000
+6,shared_parallel,10,5,1,0,"AssertionError: test 0: expected 5, got 0",0.988,0.000
+6,shared_parallel,10,6,1,1,"AssertionError: test 0: expected 5, got 0",0.988,0.000
+6,shared_parallel,4,1,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",0.993,0.000
+6,shared_parallel,4,2,1,1,"AssertionError: test 0: expected 5, got 2.0000000000000000",0.993,0.000
+6,shared_parallel,4,3,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",0.993,0.000
+6,shared_parallel,4,4,1,1,"NotNullViolation: column ""currency"" of relation ""orders"" contains null values",0.993,0.000
+6,shared_parallel,4,5,1,0,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",0.993,0.000
+6,shared_parallel,4,6,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",0.993,0.000
+2,shared_parallel,16,1,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",0.418,0.000
+2,shared_parallel,16,2,1,1,"AssertionError: test 0: expected 5, got 4.0000000000000000",0.418,0.000
+2,isolated_parallel,3,1,0,0,,1.157,0.349
+2,isolated_parallel,3,2,0,0,,1.157,0.349
+4,isolated_parallel,17,1,0,0,,1.711,0.699
+4,isolated_parallel,17,2,0,0,,1.711,0.699
+4,isolated_parallel,17,3,0,0,,1.711,0.699
+4,isolated_parallel,17,4,0,0,,1.711,0.699
+4,isolated_parallel,15,1,0,0,,1.756,0.734
+4,isolated_parallel,15,2,0,0,,1.756,0.734
+4,isolated_parallel,15,3,0,0,,1.756,0.734
+4,isolated_parallel,15,4,0,0,,1.756,0.734
+4,shared_reset_serial,5,1,0,0,,3.735,0.000
+4,shared_reset_serial,5,2,0,0,,3.735,0.000
+4,shared_reset_serial,5,3,0,0,,3.735,0.000
+4,shared_reset_serial,5,4,0,0,,3.735,0.000
+6,isolated_parallel,12,1,0,0,,2.276,1.155
+6,isolated_parallel,12,2,0,0,,2.276,1.155
+6,isolated_parallel,12,3,0,0,,2.276,1.155
+6,isolated_parallel,12,4,0,0,,2.276,1.155
+6,isolated_parallel,12,5,1,0,"UndefinedColumn: column ""status"" does not exist",2.276,1.155
+6,isolated_parallel,12,6,0,0,,2.276,1.155
+2,isolated_parallel,10,1,0,0,,1.166,0.346
+2,isolated_parallel,10,2,0,0,,1.166,0.346
+4,shared_parallel,6,1,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",0.640,0.000
+4,shared_parallel,6,2,1,1,"AssertionError: test 1: expected 5, got None",0.640,0.000
+4,shared_parallel,6,3,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",0.640,0.000
+4,shared_parallel,6,4,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",0.640,0.000
+2,shared_reset_serial,8,1,0,0,,1.823,0.000
+2,shared_reset_serial,8,2,0,0,,1.823,0.000
+4,shared_reset_serial,18,1,0,0,,3.639,0.000
+4,shared_reset_serial,18,2,0,0,,3.639,0.000
+4,shared_reset_serial,18,3,0,0,,3.639,0.000
+4,shared_reset_serial,18,4,0,0,,3.639,0.000
+6,shared_parallel,18,1,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",0.933,0.000
+6,shared_parallel,18,2,1,1,"AssertionError: test 0: expected 5, got None",0.933,0.000
+6,shared_parallel,18,3,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",0.933,0.000
+6,shared_parallel,18,4,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",0.933,0.000
+6,shared_parallel,18,5,1,0,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",0.933,0.000
+6,shared_parallel,18,6,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",0.933,0.000
+6,shared_reset_serial,17,1,0,0,,5.000,0.000
+6,shared_reset_serial,17,2,0,0,,5.000,0.000
+6,shared_reset_serial,17,3,0,0,,5.000,0.000
+6,shared_reset_serial,17,4,0,0,,5.000,0.000
+6,shared_reset_serial,17,5,1,0,"UndefinedColumn: column ""status"" does not exist",5.000,0.000
+6,shared_reset_serial,17,6,0,0,,5.000,0.000
+2,isolated_parallel,18,1,0,0,,1.145,0.358
+2,isolated_parallel,18,2,0,0,,1.145,0.358
+4,isolated_parallel,2,1,0,0,,1.695,0.692
+4,isolated_parallel,2,2,0,0,,1.695,0.692
+4,isolated_parallel,2,3,0,0,,1.695,0.692
+4,isolated_parallel,2,4,0,0,,1.695,0.692
+4,shared_parallel,19,1,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",0.634,0.000
+4,shared_parallel,19,2,1,1,"AssertionError: test 1: expected 5, got None",0.634,0.000
+4,shared_parallel,19,3,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",0.634,0.000
+4,shared_parallel,19,4,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",0.634,0.000
+6,isolated_parallel,7,1,0,0,,2.290,1.122
+6,isolated_parallel,7,2,0,0,,2.290,1.122
+6,isolated_parallel,7,3,0,0,,2.290,1.122
+6,isolated_parallel,7,4,0,0,,2.290,1.122
+6,isolated_parallel,7,5,1,0,"UndefinedColumn: column ""status"" does not exist",2.290,1.122
+6,isolated_parallel,7,6,0,0,,2.290,1.122
+4,shared_parallel,0,1,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",0.646,0.000
+4,shared_parallel,0,2,1,1,"AssertionError: test 1: expected 5, got None",0.646,0.000
+4,shared_parallel,0,3,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",0.646,0.000
+4,shared_parallel,0,4,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",0.646,0.000
+6,isolated_parallel,9,1,0,0,,2.287,1.131
+6,isolated_parallel,9,2,0,0,,2.287,1.131
+6,isolated_parallel,9,3,0,0,,2.287,1.131
+6,isolated_parallel,9,4,0,0,,2.287,1.131
+6,isolated_parallel,9,5,1,0,"UndefinedColumn: column ""status"" does not exist",2.287,1.131
+6,isolated_parallel,9,6,0,0,,2.287,1.131
+2,shared_reset_serial,4,1,0,0,,1.800,0.000
+2,shared_reset_serial,4,2,0,0,,1.800,0.000
+4,shared_parallel,4,1,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",0.611,0.000
+4,shared_parallel,4,2,1,1,"AssertionError: test 1: expected 5, got None",0.611,0.000
+4,shared_parallel,4,3,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",0.611,0.000
+4,shared_parallel,4,4,1,1,"NotNullViolation: column ""currency"" of relation ""orders"" contains null values",0.611,0.000
+4,isolated_parallel,5,1,0,0,,1.730,0.757
+4,isolated_parallel,5,2,0,0,,1.730,0.757
+4,isolated_parallel,5,3,0,0,,1.730,0.757
+4,isolated_parallel,5,4,0,0,,1.730,0.757
+4,shared_parallel,11,1,1,1,"AssertionError: test 1: expected 5, got 0",0.670,0.000
+4,shared_parallel,11,2,1,1,"AssertionError: test 0: expected 5, got None",0.670,0.000
+4,shared_parallel,11,3,1,1,"AssertionError: test 0: expected 5, got 0",0.670,0.000
+4,shared_parallel,11,4,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",0.670,0.000
+2,isolated_parallel,17,1,0,0,,1.156,0.382
+2,isolated_parallel,17,2,0,0,,1.156,0.382
+2,shared_reset_serial,10,1,0,0,,1.841,0.000
+2,shared_reset_serial,10,2,0,0,,1.841,0.000
+4,shared_reset_serial,14,1,0,0,,3.695,0.000
+4,shared_reset_serial,14,2,0,0,,3.695,0.000
+4,shared_reset_serial,14,3,0,0,,3.695,0.000
+4,shared_reset_serial,14,4,0,0,,3.695,0.000
+6,shared_reset_serial,8,1,0,0,,5.111,0.000
+6,shared_reset_serial,8,2,0,0,,5.111,0.000
+6,shared_reset_serial,8,3,0,0,,5.111,0.000
+6,shared_reset_serial,8,4,0,0,,5.111,0.000
+6,shared_reset_serial,8,5,1,0,"UndefinedColumn: column ""status"" does not exist",5.111,0.000
+6,shared_reset_serial,8,6,0,0,,5.111,0.000
+2,shared_parallel,17,1,1,1,"UndefinedColumn: column ""total"" of relation ""orders"" does not exist",0.434,0.000
+2,shared_parallel,17,2,1,1,"AssertionError: test 0: expected 5, got 4.0000000000000000",0.434,0.000
+2,shared_reset_serial,11,1,0,0,,1.983,0.000
+2,shared_reset_serial,11,2,0,0,,1.983,0.000
