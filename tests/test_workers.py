@@ -5,6 +5,7 @@ so these tests say nothing about Postgres or Neon.
 """
 import os
 import pathlib
+import shutil
 import signal
 import subprocess
 import time
@@ -25,6 +26,7 @@ case "$1" in
     [ ! -e "$STUB/db-$name" ] || { echo "stub: database exists" >&2; exit 1; }
     touch "$STUB/db-$name"
     echo "DATABASE_URL=stub://$name" >"$path/.env.localdb"
+    [ -z "${STUB_CREATE_COMMITS:-}" ] || git -C "$path" commit -q --allow-empty -m "from the hook"
     ;;
   check)
     [ "$name" != "${STUB_FAIL_CHECK:-}" ] || { echo "stub: check failed" >&2; exit 1; }
@@ -32,7 +34,8 @@ case "$1" in
     [ -s "$path/.env.localdb" ] && [ -e "$STUB/db-$name" ]
     ;;
   clean)
-    [ -e "$STUB/db-$name" ] || { echo "stub: nothing matched" >&2; exit 1; }
+    [ -z "${STUB_FAIL_CLEAN:-}" ] || { echo "stub: server down" >&2; exit 1; }
+    [ -e "$STUB/db-$name" ] || [ -e "$path/.env.localdb" ] || { echo "stub: nothing matched" >&2; exit 3; }
     rm -f "$STUB/db-$name" "$path/.env.localdb"
     ;;
   *) exit 2 ;;
@@ -43,7 +46,12 @@ esac
 STUB_AGENT = r"""#!/usr/bin/env bash
 echo "slot=$WORKER_SLOT port=$PORT url=${DATABASE_URL:-none} cwd=$PWD" >"$STUB/agent-$WORKER_SLOT"
 [ "$WORKER_SLOT" != "${STUB_AGENT_CRASH:-}" ] || exit 3
+[ -z "${STUB_AGENT_READS:-}" ] || cat >"$STUB/stdin-$WORKER_SLOT"
 [ -z "${STUB_AGENT_QUICK:-}" ] || exit 0
+[ -z "${STUB_AGENT_STUBBORN:-}" ] || trap '' TERM
+if [ -n "${STUB_AGENT_POLITE:-}" ]; then
+  bash -c 'trap "echo bye >\"$STUB/bye-$WORKER_SLOT\"; exit" TERM; while :; do sleep 0.1; done' &
+fi
 sleep 300 &
 echo $! >"$STUB/child-$WORKER_SLOT"
 wait
@@ -80,9 +88,9 @@ class Env:
         return subprocess.run(["git", *args], cwd=cwd or self.repo, env=self.env, check=True,
                               capture_output=True, text=True).stdout
 
-    def run(self, *args, **extra):
-        return subprocess.run([str(SCRIPT), *args], cwd=self.repo, env=self.env | extra,
-                              capture_output=True, text=True, timeout=60)
+    def run(self, *args, cwd=None, typed=None, **extra):
+        return subprocess.run([str(SCRIPT), *args], cwd=cwd or self.repo, env=self.env | extra,
+                              input=typed, capture_output=True, text=True, timeout=60)
 
     def start(self, n=2, *opts, **extra):
         return self.run("start", *opts, str(n), "--", "stub-agent", **extra)
@@ -118,15 +126,19 @@ def wait_for(condition, seconds=10):
     raise AssertionError("timed out")
 
 
-@pytest.fixture
-def env(tmp_path):
-    e = Env(tmp_path)
-    yield e
+def kill_leftovers(e):
     for f in (e.repo / ".git/parallel-workers").glob("*/pid"):
         try:
             os.killpg(int(f.read_text()), signal.SIGKILL)
         except (ProcessLookupError, PermissionError):
             pass
+
+
+@pytest.fixture
+def env(tmp_path):
+    e = Env(tmp_path)
+    yield e
+    kill_leftovers(e)
 
 
 def test_start_and_clean_stop(env):
@@ -196,9 +208,9 @@ def test_dirty_worktree_is_kept_without_the_flag(env):
 
 def test_failed_database_clean_keeps_the_worktree(env):
     assert env.start(1).returncode == 0
-    (env.stub / "db-worker-1").unlink()
-    r = env.run("stop", "--clean")
+    r = env.run("stop", "--clean", STUB_FAIL_CLEAN="1")
     assert r.returncode != 0 and (env.trees / "worker-1").exists()
+    assert env.run("stop", "--clean").returncode == 0
 
 
 def test_commits_survive_clean(env):
@@ -268,3 +280,181 @@ def test_interrupted_start_is_undone(env):
     assert p.returncode == 130 and env.agents() == []
     assert env.branches() == [] and not list(env.trees.glob("*"))
     assert not (env.repo / ".git/parallel-workers/lock").exists()
+
+
+# --- commits are never discarded -------------------------------------------
+def commit(env, slot=1, name="work"):
+    tree = env.trees / f"worker-{slot}"
+    (tree / name).write_text(name)
+    env.git("add", name, cwd=tree)
+    env.git("commit", "-q", "-m", name, cwd=tree)
+    return env.git("rev-parse", "HEAD", cwd=tree).strip()
+
+
+@pytest.mark.parametrize("options", [["--clean"], ["--clean", "--discard-uncommitted"]])
+def test_detached_commits_are_kept(env, options):
+    assert env.start(2).returncode == 0
+    env.git("checkout", "-q", "--detach", cwd=env.trees / "worker-1")
+    sha = commit(env)
+    (env.trees / "worker-1/loose.txt").write_text("x") if len(options) == 2 else None
+    assert "commits=1" in env.run("status").stdout.splitlines()[0]
+    r = env.run("stop", *options)
+    assert r.returncode != 0 and "no branch" in r.stderr
+    assert (env.trees / "worker-1/work").exists() and env.dbs() == ["db-worker-1"]
+    env.git("branch", "rescued", sha)
+    assert env.run("stop", "--clean", "--discard-uncommitted").returncode == 0
+    assert env.branches() == []
+
+
+def test_detached_commits_survive_a_deleted_worktree_directory(env):
+    assert env.start(1).returncode == 0
+    env.git("checkout", "-q", "--detach", cwd=env.trees / "worker-1")
+    sha = commit(env)
+    env.run("stop")
+    shutil.rmtree(env.trees / "worker-1")
+    r = env.run("stop", "--clean")
+    assert r.returncode != 0 and sha[:7] in r.stderr
+    env.git("branch", "rescued", sha)
+    assert env.run("stop", "--clean").returncode == 0
+    assert env.start(1).returncode == 0, "the slot must be usable again"
+
+
+def test_unfinished_rebase_is_kept(env):
+    assert env.start(1).returncode == 0
+    tree = env.trees / "worker-1"
+    commit(env)
+    env.git("branch", "other", "main")
+    env.git("config", "advice.detachedHead", "false")
+    subprocess.run(["git", "rebase", "--exec", "false", "main"], cwd=tree, env=env.env, capture_output=True)
+    assert "rebase" in env.git("status", cwd=tree)
+    r = env.run("stop", "--clean", "--discard-uncommitted")
+    assert r.returncode != 0 and "unfinished" in r.stderr and tree.exists()
+    env.git("rebase", "--abort", cwd=tree)
+    assert env.run("stop", "--clean").returncode == 0
+
+
+def test_branch_is_kept_when_it_is_the_last_one_to_hold_its_base(env):
+    env.git("checkout", "-q", "-b", "temporary")
+    env.git("commit", "-q", "--allow-empty", "-m", "base")
+    assert env.start(1).returncode == 0
+    env.git("checkout", "-q", "main")
+    env.git("branch", "-D", "temporary")
+    assert env.run("stop", "--clean").returncode == 0
+    assert env.branches() == ["agent/worker-1"]
+
+
+def test_undo_keeps_a_branch_with_commits(env):
+    r = env.start(1, STUB_CREATE_COMMITS="1", STUB_FAIL_CHECK="worker-1")
+    assert r.returncode != 0 and env.branches() == ["agent/worker-1"]
+
+
+def test_untracked_files_count_even_if_git_hides_them(env):
+    env.git("config", "status.showUntrackedFiles", "no")
+    assert env.start(1).returncode == 0
+    (env.trees / "worker-1/new.txt").write_text("work")
+    assert env.run("stop", "--clean").returncode != 0
+    assert (env.trees / "worker-1/new.txt").exists()
+
+
+# --- slots do not get stuck ------------------------------------------------
+def test_locked_worktree_keeps_its_database(env):
+    assert env.start(1).returncode == 0
+    env.git("worktree", "lock", str(env.trees / "worker-1"))
+    r = env.run("stop", "--clean")
+    assert r.returncode != 0 and "locked" in r.stderr
+    assert env.dbs() == ["db-worker-1"]
+    env.git("worktree", "unlock", str(env.trees / "worker-1"))
+    assert env.run("stop", "--clean").returncode == 0
+
+
+def test_worktree_with_submodule_keeps_its_database(env):
+    lib = env.tmp / "lib"
+    env.git("clone", "-q", str(env.repo), str(lib))
+    env.git("-c", "protocol.file.allow=always", "submodule", "add", "-q", str(lib), "lib")
+    env.git("commit", "-q", "-m", "submodule")
+    assert env.start(1).returncode == 0
+    r = env.run("stop", "--clean", "--discard-uncommitted")
+    assert r.returncode != 0 and "submodule" in r.stderr
+    assert env.dbs() == ["db-worker-1"]
+
+
+def clean_by_hand(env):
+    subprocess.run(["worktree-db", "clean", str(env.trees / "worker-1")], env=env.env, check=True)
+
+
+def test_clean_after_the_database_was_cleaned_by_hand(env):
+    assert env.start(1).returncode == 0
+    env.run("stop")
+    clean_by_hand(env)
+    r = env.run("stop", "--clean")
+    assert r.returncode == 0, r.stderr
+    assert not (env.trees / "worker-1").exists() and env.state(1) is None
+
+
+def test_resume_recreates_a_missing_database(env):
+    assert env.start(1).returncode == 0
+    env.run("stop")
+    clean_by_hand(env)
+    r = env.start(1, "--resume")
+    assert r.returncode == 0, r.stderr
+    assert "made a new database" in r.stderr
+    assert env.dbs() == ["db-worker-1"] and env.state(1) == "running"
+
+
+def test_clean_after_the_worktree_was_removed_by_hand(env):
+    assert env.start(1).returncode == 0
+    env.run("stop")
+    env.git("worktree", "remove", str(env.trees / "worker-1"))
+    assert env.run("stop", "--clean").returncode == 0
+    assert env.dbs() == [] and env.start(1).returncode == 0
+
+
+def test_clean_from_inside_a_worker(env):
+    assert env.start(1).returncode == 0
+    r = env.run("stop", "--clean", cwd=env.trees / "worker-1")
+    assert r.returncode == 0, r.stderr
+    assert "is kept" not in r.stderr and env.branches() == []
+
+
+# --- processes and options -------------------------------------------------
+def test_resume_refuses_another_branch(env):
+    assert env.start(1).returncode == 0
+    env.run("stop")
+    env.git("checkout", "-q", "-b", "other", cwd=env.trees / "worker-1")
+    r = env.start(1, "--resume")
+    assert r.returncode != 0 and "not on agent/worker-1" in r.stderr
+
+
+def test_stop_asks_the_whole_group_politely(env):
+    assert env.start(1, STUB_AGENT_POLITE="1").returncode == 0
+    assert env.run("stop", WORKERS_KILL_AFTER="5").returncode == 0
+    assert (env.stub / "bye-1").exists(), "TERM must reach the agent's children"
+
+
+def test_stop_kills_what_ignores_term(env):
+    assert env.start(1, STUB_AGENT_STUBBORN="1").returncode == 0
+    child = int((env.stub / "child-1").read_text())
+    assert env.run("stop", WORKERS_KILL_AFTER="1").returncode == 0
+    assert not alive(child)
+
+
+def test_discard_needs_clean(env):
+    assert env.start(1).returncode == 0
+    r = env.run("stop", "--discard-uncommitted")
+    assert r.returncode != 0 and "only works with --clean" in r.stderr
+    assert env.state(1) == "running"
+
+
+def test_worker_does_not_read_your_terminal(env):
+    r = env.run("start", "1", "--", "stub-agent", typed="secret", STUB_AGENT_READS="1", STUB_AGENT_QUICK="1")
+    assert r.returncode == 0
+    assert (env.stub / "stdin-1").read_text() == ""
+
+
+def test_relative_workers_dir_and_base_from_a_worktree(env):
+    env.git("checkout", "-q", "-b", "topic")
+    env.git("commit", "-q", "--allow-empty", "-m", "topic")
+    (env.repo / "sub").mkdir()
+    r = env.run("start", "1", "--", "stub-agent", cwd=env.repo / "sub", WORKERS_DIR="../../elsewhere")
+    assert r.returncode == 0, r.stderr
+    assert (env.tmp / "elsewhere/worker-1").is_dir()

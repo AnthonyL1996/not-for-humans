@@ -35,14 +35,14 @@ worktree-db clean ../wt-1 && git worktree remove ../wt-1
 ```
 
 - Postgres is the default and needs `PGUSER`. For Neon, add `--backend neon` to `install` and set `NEON_PROJECT_ID`.
-- Clean before you remove the worktree, or the database stays behind. `list` finds those.
+- Clean before you remove the worktree, or the database stays behind. `list` finds those. `clean` exits 3 if there was nothing to delete.
 - Unset an inherited `DATABASE_URL` in the worker. It may point at a shared database.
 - One Postgres role can open every database it owns. This stops accidents, not a hostile worker. Use separate roles or containers for that.
 - Neon [schema-only branches](https://neon.com/docs/guides/branching-schema-only) count as root branches, `main` included: 3 per project on Free, 5 on Launch, 25 on Scale. That leaves room for 2, 4 or 24 workers at most.
 
 ## 3. Start and stop
 
-[workers.sh](../examples/parallel/workers.sh) does the steps above for N workers ([how to use it](../examples/parallel/README.md)). It starts nobody unless every check passes.
+[workers.sh](../examples/parallel/workers.sh) does the steps above for N workers ([how to use it](../examples/parallel/README.md)). It starts nobody unless every check passes, and `stop --clean` never deletes commits that `HEAD` holds and no branch does.
 
 ## 4. When a worker dies
 
@@ -50,7 +50,7 @@ Do not restart it blindly. Look first:
 
 1. **Processes.** Is anything still running, such as a dev server or test database? Stop it.
 2. **Log.** Out of memory, quota, crash or a bad command? The same cause will strike again.
-3. **Git.** Run `git status`, `git stash list` and `git log <base>..HEAD` in its worktree. If no Git process is running, remove a leftover `index.lock`.
+3. **Git.** Run `git status`, `git stash list` and `git log <base>..HEAD` in its worktree. On a detached `HEAD`, or in the middle of a rebase, save the commits first: `git branch rescue HEAD`. `git worktree remove` does not warn about them. If no Git process is running, remove a leftover `index.lock`.
 4. **Database.** Run `worktree-db check <path>`. It shows that the database is there, not that a migration finished. Compare the migration table with the files.
 
 | Finding | Action |

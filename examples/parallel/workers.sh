@@ -14,8 +14,9 @@ start   prepare slots 1..N, then run COMMAND in each worktree. All or nothing.
         --resume keeps worktrees that already exist. Their database is still checked.
 status  one line per slot: state, uncommitted files, commits since base, path.
 stop    stop the workers and keep their work.
-        --clean also removes each database and worktree; dirty worktrees are kept.
-        --discard-uncommitted lets --clean delete uncommitted files too.
+        --clean also removes each database and worktree. It keeps a slot that has
+        uncommitted files, commits on no branch, or an unfinished rebase or merge.
+        --discard-uncommitted lets --clean delete uncommitted files. Never commits.
 
 Environment: WORKERS_DIR   parent of the worktrees (default: ../<repo>-workers)
              WORKERS_GRACE seconds to watch for an early crash (default 2)
@@ -32,6 +33,9 @@ init() {
   repo_root="$(git worktree list --porcelain | sed -n '1s/^worktree //p')"
   state_root="$common_dir/parallel-workers"
   workers_dir="${WORKERS_DIR:-$(dirname "$repo_root")/$(basename "$repo_root")-workers}"
+  [[ "$workers_dir" == /* ]] || workers_dir="$PWD/$workers_dir"
+  # The caller may stand in a worktree that this run removes.
+  cd "$repo_root" || die "cannot open $repo_root"
   command -v worktree-db >/dev/null || die "worktree-db is not on PATH"
   mkdir -p "$state_root"
 }
@@ -65,7 +69,101 @@ state_of() {
   if [[ -s "$dir/exit" ]]; then echo "exited:$(cat "$dir/exit")"; else echo died; fi
 }
 
-uncommitted() { git -C "$1" status --porcelain | wc -l | tr -d ' '; }
+# Do not let a user's status.showUntrackedFiles=no hide files that would be deleted.
+uncommitted() { git -C "$1" status --porcelain --untracked-files=normal | wc -l | tr -d ' '; }
+
+# Git's own directory for a slot's worktree. It still holds HEAD after someone
+# deletes the worktree's files.
+admin_of() {
+  local dir="$state_root/$1" admin=""
+  if [[ -s "$dir/admin" ]]; then admin="$(cat "$dir/admin")"
+  else admin="$(git -C "$(path_of "$1")" rev-parse --absolute-git-dir 2>/dev/null || true)"; fi
+  if [[ "$admin" == "$common_dir/worktrees/"* && -d "$admin" ]]; then echo "$admin"; fi
+}
+
+# Can the worktree go without losing commits, and will Git agree to remove it?
+# Asked before the database is dropped. Sets `force` when files are discarded.
+force=0
+removable() {
+  local slot="$1" discard="$2" path admin head lost dirty file index
+  force=0
+  path="$(path_of "$slot")"
+  admin="$(admin_of "$slot")"
+  if [[ -z "$admin" ]]; then
+    [[ ! -e "$path" ]] && return 0 # someone removed the worktree properly
+    say "slot $slot: $path is no longer a worktree of this repository; kept"
+    return 1
+  fi
+  if [[ $'\n'"$(git worktree list --porcelain)"$'\n' != *$'\n'"worktree $path"$'\n'* ]]; then
+    say "slot $slot: the worktree is no longer at $path (moved?); kept"
+    return 1
+  fi
+  if [[ -e "$admin/locked" ]]; then
+    say "slot $slot: worktree is locked; kept. To release it: git worktree unlock $path"
+    return 1
+  fi
+  for file in rebase-merge rebase-apply MERGE_HEAD CHERRY_PICK_HEAD REVERT_HEAD BISECT_LOG; do
+    if [[ -e "$admin/$file" ]]; then
+      say "slot $slot: unfinished Git operation ($file) in $path; kept. Finish or abort it first."
+      return 1
+    fi
+  done
+  index="$(git --git-dir="$admin" ls-files -s)" || { say "slot $slot: cannot read the index; kept"; return 1; }
+  if [[ -d "$admin/modules" || $'\n'"$index" == *$'\n'"160000 "* ]]; then
+    say "slot $slot: $path has submodules, which may hold commits of their own; kept. Remove it by hand."
+    return 1
+  fi
+  if head="$(git --git-dir="$admin" rev-parse -q --verify 'HEAD^{commit}')"; then
+    lost="$(git rev-list --count "$head" --not --branches --tags)" || return 1
+    if [[ "$lost" != 0 ]]; then
+      say "slot $slot: $lost commit(s) on no branch in $path; kept with its database"
+      say "  To save them: git branch NAME $head"
+      return 1
+    fi
+  elif ! git --git-dir="$admin" symbolic-ref -q HEAD >/dev/null; then
+    say "slot $slot: cannot read HEAD of $path; kept"
+    return 1
+  fi
+  [[ -d "$path" ]] || return 0
+  dirty="$(uncommitted "$path")" || { say "slot $slot: cannot read Git status; kept"; return 1; }
+  if [[ "$dirty" != 0 ]]; then
+    if [[ "$discard" != 1 ]]; then
+      say "slot $slot: $dirty uncommitted file(s) in $path; kept with its database"
+      return 1
+    fi
+    force=1
+  fi
+}
+
+# Remove worktree, branch and state, after removable() said yes.
+drop_slot() {
+  local slot="$1" path branch="agent/worker-$1" tip others
+  path="$(path_of "$slot")"
+  if [[ -n "$(admin_of "$slot")" ]]; then # also when only its files are gone
+    if [[ "$force" == 1 ]]; then git worktree remove --force "$path"; else git worktree remove "$path"; fi ||
+      { say "slot $slot: worktree kept at $path"; return 1; }
+  fi
+  # Delete the branch only if it never moved and another ref still holds its commit.
+  if tip="$(git rev-parse -q --verify "refs/heads/$branch")"; then
+    others="$(git for-each-ref --contains "$tip" --format='%(refname)' refs/heads refs/tags |
+      grep -vxF "refs/heads/$branch" || true)"
+    if [[ "$tip" != "$(cat "$state_root/$slot/base")" ]]; then
+      say "slot $slot: branch $branch has commits and is kept"
+    elif [[ -z "$others" ]] && ! git merge-base --is-ancestor "$tip" HEAD; then
+      say "slot $slot: branch $branch is kept: no other branch holds its commit"
+    else
+      git branch -q -D "$branch" || say "slot $slot: branch $branch is kept"
+    fi
+  fi
+  rm -rf "${state_root:?}/$slot"
+}
+
+# Exit code 3 of `worktree-db clean`: there was nothing to delete. That is fine.
+clean_database() {
+  local code=0
+  worktree-db clean "$1" || code=$?
+  [[ "$code" == 0 || "$code" == 3 ]]
+}
 
 # --- start -----------------------------------------------------------------
 created=() launched=() phase=idle
@@ -86,28 +184,23 @@ finish() {
 }
 
 undo_slot() {
-  local slot="$1" dir="$state_root/$1" path
+  local slot="$1" path
   path="$(path_of "$slot")"
+  removable "$slot" 0 || return
   # Only drop a database that passed its check: otherwise it may be an older
   # one that this run did not create.
-  if [[ -e "$dir/checked" ]]; then
-    worktree-db clean "$path" || say "slot $slot: database not removed; see worktree-db list"
+  if [[ -e "$state_root/$slot/checked" ]]; then
+    clean_database "$path" || say "slot $slot: database not removed; see worktree-db list"
   else
     say "slot $slot: database left alone, as it may be older than this run. See worktree-db list."
     say "  If you do not need it: worktree-db clean $path"
   fi
-  if [[ -e "$path" ]] && ! git worktree remove "$path"; then
-    say "slot $slot: worktree kept at $path"
-    return
-  fi
-  # Delete the branch only if it still points at its base (no commits on it).
-  git update-ref -d "refs/heads/agent/worker-$slot" "$(cat "$dir/base")" 2>/dev/null
-  rm -rf "$dir"
+  drop_slot "$slot"
 }
 
 prepare_slot() {
   local slot="$1" base="$2" resume="$3"
-  local dir="$state_root/$slot" path="$workers_dir/worker-$slot" branch="agent/worker-$slot"
+  local dir="$state_root/$slot" path="$workers_dir/worker-$slot" branch="agent/worker-$slot" added=1
   if [[ -d "$dir" ]]; then
     case "$(state_of "$slot")" in
       running | orphaned) die "slot $slot still has live processes; run: workers.sh status" ;;
@@ -115,9 +208,15 @@ prepare_slot() {
   fi
   if [[ "$resume" == 1 && -d "$dir" && -d "$(path_of "$slot")" ]]; then
     path="$(path_of "$slot")"
-    [[ "$(git -C "$path" symbolic-ref --short HEAD)" == "$branch" ]] ||
-      die "slot $slot: $path is not on $branch"
+    [[ "$(git -C "$path" symbolic-ref -q --short HEAD)" == "$branch" ]] ||
+      die "slot $slot: $path is not on $branch. Finish any rebase and switch back first"
+    # Someone may have cleaned the database. `create` refuses if there still is one.
+    if ! worktree-db check "$path"; then
+      worktree-db create "$path" || die "slot $slot: no usable database for $path"
+      say "slot $slot: made a new database, without the worker's changes. Run your migrations."
+    fi
   else
+    [[ ! -d "$dir" || -d "$(path_of "$slot")" ]] || die "slot $slot has lost its worktree; run: workers.sh stop --clean $slot"
     [[ ! -d "$dir" && ! -e "$path" ]] || die "slot $slot already exists; use --resume or stop --clean"
     ! git show-ref --verify --quiet "refs/heads/$branch" ||
       die "branch $branch already exists; merge, rename or delete it first"
@@ -125,7 +224,9 @@ prepare_slot() {
     printf '%s\n' "$path" >"$dir/path"
     printf '%s\n' "$base" >"$dir/base"
     created+=("$slot")
-    git worktree add -q -b "$branch" "$path" "$base" || die "slot $slot: worktree or its hook failed"
+    git worktree add -q -b "$branch" "$path" "$base" || added=0
+    admin_of "$slot" >"$dir/admin.new" && mv "$dir/admin.new" "$dir/admin"
+    [[ "$added" == 1 ]] || die "slot $slot: worktree or its hook failed"
   fi
   worktree-db check "$path" || die "slot $slot: database check failed for $path"
   : >"$dir/checked"
@@ -167,9 +268,9 @@ cmd_start() {
   [[ "$count" =~ ^[1-9][0-9]?$ ]] || die "N must be 1 to 99"
   [[ "${2:-}" == -- && $# -ge 3 ]] || die "usage: workers.sh start N -- COMMAND"
   shift 2
+  base="$(git rev-parse --verify "$base^{commit}")" # before init changes directory
   init
   lock
-  base="$(git rev-parse --verify "$base^{commit}")"
   mkdir -p "$workers_dir"
   workers_dir="$(cd "$workers_dir" && pwd -P)"
 
@@ -199,17 +300,18 @@ slots() {
 }
 
 cmd_status() {
-  local slot path dirty commits
+  local slot path admin dirty commits on
   for slot in $(slots); do
     path="$(path_of "$slot")"
-    dirty="?" commits="?"
-    if [[ -d "$path" ]]; then
-      dirty="$(uncommitted "$path")"
-      commits="$(git rev-list --count "$(cat "$state_root/$slot/base")..agent/worker-$slot" 2>/dev/null || echo '?')"
-    else
-      path="$path (missing)"
+    admin="$(admin_of "$slot")"
+    dirty="?" commits="?" on="?"
+    if [[ -n "$admin" ]]; then
+      # From the worktree's own HEAD: an agent may commit on a detached HEAD.
+      commits="$(git --git-dir="$admin" rev-list --count "$(cat "$state_root/$slot/base")..HEAD" 2>/dev/null || echo '?')"
+      on="$(git --git-dir="$admin" symbolic-ref -q --short HEAD || echo detached)"
     fi
-    echo "slot=$slot state=$(state_of "$slot") uncommitted=$dirty commits=$commits path=$path"
+    if [[ -d "$path" ]]; then dirty="$(uncommitted "$path" || true)"; else path="$path (missing)"; fi
+    echo "slot=$slot state=$(state_of "$slot") on=$on uncommitted=$dirty commits=$commits path=$path"
   done
 }
 
@@ -236,29 +338,12 @@ stop_slot() {
 }
 
 clean_slot() {
-  local slot="$1" discard="$2" dir="$state_root/$1" path dirty=0
-  path="$(path_of "$slot")"
-  if [[ -d "$path" ]]; then
-    dirty="$(uncommitted "$path")" || { say "slot $slot: cannot read Git status; kept"; return 1; }
-    if [[ "$dirty" != 0 && "$discard" != 1 ]]; then
-      say "slot $slot: $dirty uncommitted file(s) in $path; kept with its database"
-      return 1
-    fi
-  fi
-  if ! worktree-db clean "$path"; then
-    say "slot $slot: database not removed; worktree kept. Check worktree-db list."
+  removable "$1" "$2" || return 1
+  if ! clean_database "$(path_of "$1")"; then
+    say "slot $1: database not removed; worktree kept. See worktree-db list."
     return 1
   fi
-  if [[ -d "$path" ]]; then
-    if [[ "$dirty" != 0 ]]; then
-      git worktree remove --force "$path" || return 1
-    else
-      git worktree remove "$path" || return 1
-    fi
-  fi
-  git update-ref -d "refs/heads/agent/worker-$slot" "$(cat "$dir/base")" 2>/dev/null ||
-    say "slot $slot: branch agent/worker-$slot has commits and is kept"
-  rm -rf "$dir"
+  drop_slot "$1"
 }
 
 cmd_stop() {

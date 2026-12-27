@@ -1,0 +1,114 @@
+"""workers.sh with the real worktree-db and a private Postgres 16 server.
+
+  WORKTREE_DB_BIN=/path/to/worktree-db pytest -rs tests/test_integration.py
+
+Skipped, with the reason, when WORKTREE_DB_BIN or the server binaries are missing.
+It starts its own server on TEST_PGPORT (default 5621) and stops it afterwards.
+"""
+import os
+import pathlib
+import shutil
+import subprocess
+import tempfile
+
+import pytest
+
+from test_workers import Env, kill_leftovers
+
+TOOL = os.environ.get("WORKTREE_DB_BIN")
+BIN = pathlib.Path(os.environ.get("PG_BINDIR", "/usr/lib/postgresql/16/bin"))
+PORT = os.environ.get("TEST_PGPORT", "5621")
+
+pytestmark = [
+    pytest.mark.skipif(not TOOL, reason="WORKTREE_DB_BIN is not set"),
+    pytest.mark.skipif(not (BIN / "initdb").exists(), reason=f"no Postgres server binaries in {BIN}"),
+]
+
+
+@pytest.fixture(scope="module")
+def server():
+    base = pathlib.Path(tempfile.mkdtemp(prefix="workers-pg.", dir="/tmp"))
+    prefix = []
+    if os.getuid() == 0:  # Postgres refuses to run as root
+        shutil.chown(base, "postgres")
+        prefix = ["runuser", "-u", "postgres", "--"]
+
+    def pg(*args, check=True):
+        return subprocess.run([*prefix, str(BIN / args[0]), *args[1:]], cwd=base, check=check,
+                              stdout=subprocess.DEVNULL)
+
+    try:
+        pg("initdb", "-D", f"{base}/data", "-U", "postgres", "-A", "trust", "--no-sync")
+        pg("pg_ctl", "-D", f"{base}/data", "-l", f"{base}/log", "-w", "-o",
+           f"-p {PORT} -c listen_addresses=127.0.0.1 -c unix_socket_directories={base} -c fsync=off", "start")
+        for statement in ("CREATE ROLE agent LOGIN CREATEDB", "CREATE DATABASE app_template OWNER agent"):
+            pg("psql", "-h", "127.0.0.1", "-p", PORT, "-U", "postgres", "-qc", statement)
+        yield
+    finally:
+        pg("pg_ctl", "-D", f"{base}/data", "-m", "immediate", "-w", "stop", check=False)
+        shutil.rmtree(base)
+
+
+@pytest.fixture
+def env(tmp_path, server):
+    e = Env(tmp_path)
+    tool = e.tmp / "bin/worktree-db"
+    shutil.copy(TOOL, tool)
+    tool.chmod(0o755)
+    (e.repo / ".git/hooks/post-checkout").unlink()
+    e.env |= {"PATH": f"{e.env['PATH']}:{BIN}", "PGHOST": "127.0.0.1", "PGPORT": PORT, "PGUSER": "agent"}
+    subprocess.run([tool, "install"], cwd=e.repo, env=e.env, check=True, capture_output=True)
+    yield e
+    kill_leftovers(e)
+    for name in databases(e):
+        subprocess.run([BIN / "dropdb", "-f", name], env=e.env, check=True)
+
+
+def databases(env):
+    out = subprocess.run([BIN / "psql", "-Atd", "postgres", "-c",
+                          "SELECT datname FROM pg_database WHERE datname LIKE 'wt\\_%' ORDER BY 1"],
+                         env=env.env, check=True, capture_output=True, text=True).stdout
+    return out.split()
+
+
+def test_each_worker_gets_its_own_database_and_clean_drops_them(env):
+    r = env.start(3)
+    assert r.returncode == 0, r.stderr
+    urls = {(env.trees / f"worker-{i}/.env.localdb").read_text() for i in (1, 2, 3)}
+    assert len(urls) == 3 and len(databases(env)) == 3
+    r = env.run("stop", "--clean")
+    assert r.returncode == 0, r.stderr
+    assert databases(env) == [] and not list(env.trees.glob("*"))
+
+
+def test_no_worker_starts_when_the_server_is_unreachable(env):
+    r = env.start(2, PGPORT="1")
+    assert r.returncode != 0 and env.agents() == [] and databases(env) == []
+
+
+def test_locked_worktree_keeps_its_database(env):
+    assert env.start(1).returncode == 0
+    env.git("worktree", "lock", str(env.trees / "worker-1"))
+    assert env.run("stop", "--clean").returncode != 0
+    assert len(databases(env)) == 1
+
+
+@pytest.mark.parametrize("then", ["resume", "clean"])
+def test_recovery_after_the_database_was_cleaned_by_hand(env, then):
+    assert env.start(1).returncode == 0
+    env.run("stop")
+    clean = [env.tmp / "bin/worktree-db", "clean", env.trees / "worker-1"]
+    subprocess.run(clean, cwd=env.repo, env=env.env, check=True)
+    assert subprocess.run(clean, cwd=env.repo, env=env.env).returncode == 3
+    r = env.start(1, "--resume") if then == "resume" else env.run("stop", "--clean")
+    assert r.returncode == 0, r.stderr
+    assert len(databases(env)) == (1 if then == "resume" else 0)
+
+
+def test_clean_after_the_worktree_files_were_deleted(env):
+    assert env.start(1).returncode == 0
+    env.run("stop")
+    shutil.rmtree(env.trees / "worker-1")
+    r = env.run("stop", "--clean")
+    assert r.returncode == 0, r.stderr
+    assert databases(env) == [] and env.start(1).returncode == 0
