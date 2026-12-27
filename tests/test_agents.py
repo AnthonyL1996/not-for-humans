@@ -4,12 +4,14 @@ Costs and outcomes in this file are SYNTHETIC. The stub imitates the result form
 of Claude Code 2.1.358; tests/test_agents_cli.py checks the real program.
 """
 import base64
+import io
 import json
 import os
 import pathlib
 import shutil
 import subprocess
 import sys
+import urllib.error
 import zlib
 
 import pytest
@@ -24,6 +26,7 @@ import money  # noqa: E402
 import trees  # noqa: E402
 from sandbox import Docker, Host, Trouble  # noqa: E402
 
+mine_github = mine.github  # the tests replace mine.github
 STUB = r'''#!/usr/bin/env python3
 import json, os, pathlib, subprocess, sys, uuid
 BOX = pathlib.Path(@BOX@)
@@ -600,3 +603,129 @@ def test_scan_sees_loose_git_objects(lab):
     x = lab()
     trees.Store(x.tmp / "work/repos/alpha.git").blob(TOKEN)
     assert x.go("scan") == 1
+
+
+# --- review round: the rest ---------------------------------------------------------------
+OVERLOADED = {"is_error": True, "api_error_status": 529, "terminal_reason": "api_error", "result": "Overloaded",
+              "total_cost_usd": 0.1}
+
+
+def test_finished_is_said_only_when_nothing_is_outstanding(lab, capfd):
+    x = lab()
+    x.plan({"error": OVERLOADED}, {})
+    assert x.go("pilot") == 0
+    assert "Pilot finished" in capfd.readouterr().out
+    assert sorted(r["attempt"] for r in x.records()) == [1] * 12 + [2], "the fault is tried again before the end"
+
+
+def test_a_pause_says_what_is_left(lab, capfd):
+    x = lab()
+    x.plan({"error": OVERLOADED})
+    assert x.go("pilot") == 0
+    out = capfd.readouterr().out
+    assert "Pilot finished" not in out and "12 runs are still to do" in out
+
+
+def test_run_that_keeps_failing_is_named(lab, capfd):
+    x = lab()
+    x.plan({"error": OVERLOADED}, {})
+    for _ in range(2):
+        x.go("pilot")
+        r = min((r for r in x.records()), key=lambda r: r["run_id"])
+    folder = x.tmp / "work/runs"
+    for n in (1, 2, 3):
+        name = f"pilot-{r['task_id']}-{r['setup']}-r1-a{n}"
+        bench.write(folder / name / "record.json", dict(r, run_id=name, attempt=n, status="infra_error"))
+    capfd.readouterr()
+    assert x.go("pilot") == 0
+    assert f"GIVEN UP after 3 faults: {r['task_id']} repeat 1 {r['setup']}" in capfd.readouterr().out
+
+
+def test_one_time_limit_covers_all_calls_of_a_run(lab):
+    x = lab(timeout=9)
+    x.plan({"shell": "sleep 2.5", "cost": 0.1, "verdict": {"approved": False, "problems": "again"}})
+    assert x.go("pilot") == 0
+    status = {r["setup"]: r["status"] for r in x.records()}
+    assert status == {"baseline": "completed", "checks": "completed", "prompt": "completed", "verifier": "timeout"}
+
+
+def test_full_context_is_the_agents_own_failure():
+    result = {"type": "result", "subtype": "success", "is_error": True, "api_error_status": 400, "terminal_reason": "api_error",
+              "result": "Prompt is too long", "total_cost_usd": 0.7, **USED}
+    assert agent.settle(result, False, 2, 0, 0) == ("agent_error", False, 0.7)
+    assert agent.classify(dict(result, result="invalid request"), False)[0] == "infra_error"
+
+
+@pytest.mark.parametrize("project, names", [
+    ("pytest", ["pytest.toml", ".pytest.toml", "pytest.ini", ".pytest.ini", "tox.ini", "a/conftest.py", "sitecustomize.py", "x.pth"]),
+    ("sqlglot", ["pytest.toml", ".pytest.ini", "setup.cfg", "pyproject.toml"]),
+    ("sc4mp-client", ["pytest.toml", ".pytest.ini"]),
+    ("hono", ["vitest.config.mts", "vite.config.ts", "vitest.workspace.ts", "tsconfig.spec.json", "package.json", ".npmrc", ".env.test"]),
+])
+def test_test_settings_are_protected(project, names):
+    import re
+    protected = re.compile(bench.read(bench.HERE / "projects.json")[project]["config"])
+    assert [n for n in names if not protected.search(n)] == []
+    assert not protected.search("src/config.py") and not protected.search("src/vite.ts")
+
+
+def test_files_in_a_nested_repository_are_kept_and_noted(lab):
+    x = lab()
+    x.plan({"shell": "mkdir -p sub/lib && cd sub/lib && git init -q && echo 1 > made.py && git add . && "
+                     "git -c user.name=a -c user.email=a@b commit -qm x"})
+    assert x.go("pilot") == 0
+    r = x.records()[0]
+    assert "sub/lib/made.py" in r["changed"] and "Git repository in sub/lib" in r["notes"]
+
+
+def test_published_copy_in_the_image_is_refused(lab, capfd):
+    x = lab(mined=False)
+    x.projects["alpha"]["published_copies"] = "echo /opt/env/node_modules/alpha"
+    assert x.go("mine", "alpha") == 1
+    assert "published copy" in capfd.readouterr().err
+
+
+class Answer:
+    def __init__(self, *replies):
+        self.replies, self.asked = list(replies), []
+
+    def __call__(self, request, timeout):
+        self.asked.append(request)
+        reply = self.replies.pop(0)
+        if isinstance(reply, Exception):
+            raise reply
+        return io.BytesIO(json.dumps(reply).encode())
+
+
+def refusal(code, **headers):
+    return urllib.error.HTTPError("u", code, "no", {k.replace("_", "-"): v for k, v in headers.items()}, None)
+
+
+def test_github_limit_is_waited_for_and_token_is_used(monkeypatch):
+    monkeypatch.setenv("GITHUB_TOKEN", "gh-token")
+    waits, web = [], Answer(refusal(403, x_ratelimit_remaining="0", x_ratelimit_reset="0"), {"title": "T"})
+    assert mine_github("o/r/issues/1", web, waits.append) == {"title": "T"}
+    assert waits == [5] and web.asked[0].get_header("Authorization") == "Bearer gh-token"
+    assert mine_github("o/r/issues/1", Answer(refusal(404)), waits.append) is None
+    for problem in (refusal(500), refusal(403), OSError("down")):
+        with pytest.raises(mine.NoAnswer):
+            mine_github("o/r/issues/1", Answer(problem), waits.append)
+
+
+def test_commit_message_is_never_used_silently(lab, capfd):
+    x = lab(mined=False)
+    x.go("mine", "alpha", "--since", "2020-01-01")
+    store = trees.Store(x.tmp / "work/repos/alpha.git")
+
+    def down(path):
+        raise mine.NoAnswer("GitHub answered 500")
+    text, source = mine.describe(store, x.projects["alpha"], {"subject": "fix (#1)", "fix": "HEAD"}, down)
+    assert "GitHub answered 500" in source and "WARNING" in capfd.readouterr().out
+    task = bench.read(next((x.tmp / "work/tasks").glob("*/task.json")))
+    assert task["text_from"] == "commit message" and any("commit message" in w for w in task["warnings"])
+    x.go("approve")
+    assert "no issue or pull request text" in capfd.readouterr().out
+
+
+def test_readme_and_preflight_name_the_same_disk_space():
+    assert f"{bench.DISK_GB} GB of disk" in (ROOT / "evidence/agents/README.md").read_text()

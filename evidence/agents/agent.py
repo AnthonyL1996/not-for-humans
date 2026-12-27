@@ -5,6 +5,7 @@ import os
 import pathlib
 import re
 import shlex
+import time
 
 import guard
 import trees
@@ -21,6 +22,7 @@ TASK_END = """
 Work in the repository in the current directory. Change the source so that it does what is described above.
 You may add or change tests. There is no network access. Nobody can answer questions.
 """
+TOO_LONG = re.compile(r"prompt is too long|context (window|length|limit)|too many (input )?tokens", re.I)
 VERDICT = {"type": "object", "properties": {"approved": {"type": "boolean"}, "problems": {"type": "string"}},
            "required": ["approved", "problems"]}
 
@@ -92,6 +94,8 @@ def classify(result, timed_out):
         return "budget_exhausted", False
     if result.get("is_error"):
         code, text = result.get("api_error_status"), str(result.get("result") or result.get("errors") or "")
+        if code in (400, 413, None) and TOO_LONG.search(text):
+            return "agent_error", False  # the agent filled its own context
         if result.get("terminal_reason") == "api_error" or code:
             return "infra_error", code in (401, 403, 429) or bool(STOP.search(text))
         return "agent_error", False
@@ -155,9 +159,12 @@ class Session:
         login, secret = s.login(self.secret)
         env.update(login)
         env.update(self.config.get("env", {}))
+        seconds = self.deadline - time.monotonic()
+        if seconds < 5:
+            return "timeout", False, {}
         command = arguments(self.config, usd, getattr(s, "bench", self.bench), self.id, schema)
         with self.ledger.call(f"{self.label}/{name}", usd) as call:
-            code, out, err, late = s.run(self.project, command, self.tree, self.deadline, stdin=prompt, home=self.home,
+            code, out, err, late = s.run(self.project, command, self.tree, seconds, stdin=prompt, home=self.home,
                                          bench=self.bench, secret=secret, env=env, network=True)
             result = read_result(out)
             status, stop, charge = settle(result, late, usd, self.reported, count(self.usage)[0])
@@ -187,10 +194,11 @@ def run_setup(sandbox, store, config, name, project, task, setup, cap, run_dir, 
     tree, bench = run_dir / "tree", run_dir / "bench"
     trees.checkout(store, project, start, tree)
     home = run_dir / "home"
+    deadline = time.monotonic() + config["timeout"]  # one limit for all calls of the run, hooks included
     write_bench(bench, setup, checks, getattr(sandbox, "bench", bench), getattr(sandbox, "work", tree),
                 getattr(sandbox, "home", home))
-    builder = Session(sandbox, config, name, tree, run_dir, bench, secret, config["timeout"], ledger, run_dir.name)
-    sessions, notes = [builder], []
+    builder = Session(sandbox, config, name, tree, run_dir, bench, secret, deadline, ledger, run_dir.name)
+    sessions, notes, nested = [builder], [], set()
     prompt = task["instruction"] + TASK_END
     status, stop, _ = builder.ask(prompt, cap * (SHARE if setup == "verifier" else 1), "builder")
 
@@ -199,6 +207,9 @@ def run_setup(sandbox, store, config, name, project, task, setup, cap, run_dir, 
         hits = builder.keep.search(tree, skip={".git", *project["links"]})
         if hits:
             raise Leak(", ".join(hits[:5]))
+        for path in guard.nested_repositories(tree):  # Git would store only a pointer and lose the files
+            nested.add(path)
+            guard.remove(tree / path / ".git")
         return store.snapshot(tree, start)
 
     def spent():
@@ -214,11 +225,11 @@ def run_setup(sandbox, store, config, name, project, task, setup, cap, run_dir, 
         done = left_behind()
         copy = run_dir / f"verify-{n}"
         trees.checkout(store, project, {p: e for p, e in done.items() if p not in project["links"]}, copy)
-        other = Session(sandbox, config, name, copy, run_dir / f"verifier-{n}", bench, secret, config["timeout"],
+        other = Session(sandbox, config, name, copy, run_dir / f"verifier-{n}", bench, secret, deadline,
                         ledger, f"{run_dir.name}/verifier-{n}")
         sessions.append(other)
         verdict, halt, answer = other.ask(verifier_prompt(store, project, task, start, done), room, "verifier", VERDICT)
-        if verdict == "infra_error":
+        if verdict in ("infra_error", "timeout"):
             status, stop = verdict, halt
             break
         opinion = answer.get("structured_output")
@@ -234,6 +245,9 @@ def run_setup(sandbox, store, config, name, project, task, setup, cap, run_dir, 
             break
         status, stop, _ = builder.ask("A reviewer who only saw the task and your diff found problems. Fix what is right "
                                       "about them.\n\n" + str(opinion.get("problems"))[:8000], room, f"builder-{n + 1}")
+    end = left_behind()
+    if nested:
+        notes.append(f"the agent made a Git repository in {', '.join(sorted(nested))}; its files are kept as plain files")
     cost = spent()
     if status != "infra_error" and cost > cap:
         status = "budget_exhausted"  # the same rule for every setup
@@ -244,7 +258,7 @@ def run_setup(sandbox, store, config, name, project, task, setup, cap, run_dir, 
         notes.append(f"stop hook blocked {lines.count('blocked')}, passed {lines.count('passed')}")
     total, cached = map(sum, zip(*(count(s.usage) for s in sessions)))
     return {"status": status, "stop": stop, "cost_usd": round(cost, 6), "tokens": total, "tokens_cached": cached,
-            "notes": "; ".join(notes)}, start, left_behind()
+            "notes": "; ".join(notes)}, start, end
 
 
 def tidy(run_dir, keep):

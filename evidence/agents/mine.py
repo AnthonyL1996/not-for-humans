@@ -1,9 +1,11 @@
 """Turn merged changes into tasks: find them, prove their tests, and write an instruction to review."""
 import json
+import os
+import pathlib
 import re
 import shutil
 import tempfile
-import pathlib
+import time
 import urllib.error
 import urllib.request
 
@@ -76,16 +78,47 @@ def verify_command(project, task):
 
 
 # --- the instruction ---------------------------------------------------------------------
-def github(path):
-    """Public and anonymous (60 requests an hour). None if GitHub does not answer."""
-    try:
-        with urllib.request.urlopen(f"https://api.github.com/repos/{path}", timeout=20) as r:
-            return json.load(r)
-    except (urllib.error.URLError, OSError, ValueError):
-        return None
+class NoAnswer(Exception):
+    """GitHub could not be asked. That is not the same as "there is no such issue"."""
+
+
+def github(path, opener=urllib.request.urlopen, sleep=time.sleep):
+    """An issue or pull request, or None if it does not exist.
+
+    Anonymous: 60 requests an hour. With GITHUB_TOKEN (read-only is enough): 5000. At the limit, wait for the reset.
+    """
+    headers = {"Accept": "application/vnd.github+json", "User-Agent": "nfh-bench"}
+    if os.environ.get("GITHUB_TOKEN"):
+        headers["Authorization"] = "Bearer " + os.environ["GITHUB_TOKEN"]
+    for _ in range(3):
+        try:
+            with opener(urllib.request.Request(f"https://api.github.com/repos/{path}", headers=headers), timeout=20) as r:
+                return json.load(r)
+        except urllib.error.HTTPError as e:
+            if e.code in (404, 410):
+                return None
+            if e.code in (403, 429) and e.headers.get("x-ratelimit-remaining") == "0":
+                wait = max(5, min(3700, int(e.headers.get("x-ratelimit-reset") or 0) - int(time.time()) + 5))
+                print(f"\nGitHub's hourly limit is reached; waiting {wait // 60 + 1} minutes. GITHUB_TOKEN raises the limit.",
+                      flush=True)
+                sleep(wait)
+                continue
+            raise NoAnswer(f"GitHub answered {e.code}") from None
+        except (OSError, ValueError) as e:
+            raise NoAnswer(f"GitHub did not answer ({type(e).__name__})") from None
+    raise NoAnswer("GitHub's limit did not reset")
 
 
 def describe(store, project, found, fetch=github):
+    """(text, where it is from)"""
+    try:
+        return ask(store, project, found, fetch)
+    except NoAnswer as e:
+        print(f"\nWARNING: {e}. The commit message is used instead; it often describes the fix.", flush=True)
+        return store.git("log", "-1", "--format=%B", found["fix"]).strip(), f"commit message, because {e}"
+
+
+def ask(store, project, found, fetch):
     """Issue text if the change closes an issue, else the pull request, else the commit message."""
     slug = project["repo"].split("github.com/")[-1]
     message = store.git("log", "-1", "--format=%B", found["fix"]).strip()
@@ -157,7 +190,9 @@ def make_task(store, name, project, found, folder, fetch=github):
     folder.mkdir(parents=True)
     (folder / "instruction.md").write_text(instruction + "\n")
     task = {"id": folder.name, "project": name, "origin": project["origin"], "set": project["set"], "text_from": source,
-            "verify": verify_command(project, found), "warnings": warnings(store, project, found, instruction),
+            "verify": verify_command(project, found),
+            "warnings": warnings(store, project, found, instruction) + (
+                [] if source.startswith("http") else [f"taken from the {source}: does it give the fix away?"]),
             "approved_sha256": None, **found}
     (folder / "task.json").write_text(json.dumps(task, indent=2) + "\n")
     return task

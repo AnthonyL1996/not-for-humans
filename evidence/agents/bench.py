@@ -39,6 +39,7 @@ from sandbox import PROXY, Docker, Host, Trouble  # noqa: E402
 
 ATTEMPTS = 3
 GAVE_UP = 3  # stop after this many faults in a row
+DISK_GB = 40
 DEFAULT_WORK = pathlib.Path("~/nfh-bench").expanduser()
 
 
@@ -127,14 +128,22 @@ class Bench:
         return self.ledger.spent()
 
     def build(self, name):
-        if self.sandbox.has_image(name):
-            return
-        print(f"building the image for {name}; this takes a few minutes")
-        store, project = self.store(name), self.projects[name]
+        if not self.sandbox.has_image(name):
+            print(f"building the image for {name}; this takes a few minutes")
+            store, project = self.store(name), self.projects[name]
+            with tempfile.TemporaryDirectory(dir=self.work) as tmp:
+                files = trees.start_tree(store, project, "HEAD")
+                trees.checkout(store, dict(project, links={}), files, pathlib.Path(tmp) / "src")
+                self.sandbox.build(name, project, tmp)
+        self.no_published_copy(name)
+
+    def no_published_copy(self, name):
+        """A released package may already hold the fix. Look for one everywhere in the image."""
         with tempfile.TemporaryDirectory(dir=self.work) as tmp:
-            files = trees.start_tree(store, project, "HEAD")
-            trees.checkout(store, dict(project, links={}), files, pathlib.Path(tmp) / "src")
-            self.sandbox.build(name, project, tmp)
+            code, out, err, _ = self.sandbox.run(name, ["sh", "-c", self.projects[name].get("published_copies", "true")
+                                                        + " 2>/dev/null"], tmp, 300)
+        if out.strip():
+            raise Trouble(f"the image for {name} holds a published copy of the project, which may contain the fixes:\n{out}")
 
     # --- running -------------------------------------------------------------------------
     def outstanding(self, blocks, phase):
@@ -162,9 +171,28 @@ class Bench:
                 write(self.work / "runs" / r["run_id"] / "record.json", r)
 
     def execute(self, blocks, phase, cap):
-        tasks, faults, limit = self.tasks(), 0, self.config["total_cap_usd"]
+        """True only when no run is outstanding. A fault is tried again at the end of the queue."""
         self.recover()
-        for task_id, repeat, todo in list(self.outstanding(blocks, phase)):
+        while todo := list(self.outstanding(blocks, phase)):
+            if not self.sweep(todo, phase, cap):
+                left = sum(len(runs) for _, _, runs in self.outstanding(blocks, phase))
+                print(f"{left} runs are still to do.")
+                return False
+        lost = self.given_up(blocks, phase)
+        for name in lost:
+            print(f"GIVEN UP after {ATTEMPTS} faults: {name}. Leave its task out with --exclude-task, and say so.")
+        return True
+
+    def given_up(self, blocks, phase):
+        tries = {}
+        for r in self.records(phase):
+            tries.setdefault((r["task_id"], r["repeat"], r["setup"]), []).append(r["status"])
+        return [f"{t} repeat {n} {s}" for t, n, setups in blocks for s in setups
+                if tries.get((t, n, s)) and set(tries[t, n, s]) == {"infra_error"}]
+
+    def sweep(self, queue, phase, cap):
+        tasks, faults, limit = self.tasks(), 0, self.config["total_cap_usd"]
+        for task_id, repeat, todo in queue:
             task = tasks[task_id]
             if not task["approved"]:
                 raise Trouble(f"{task_id} is not approved, or its instruction changed. Run: bench.py approve {task_id}")
@@ -281,9 +309,9 @@ def cmd_mine(b, a):
             log.write_text(f"{found['subject']}\n{reason}\n")
             print("skipped:", reason.split("\n")[0][:150])
             continue
-        mine.make_task(store, a.project, project, found, b.work / "tasks" / task_id)
+        task = mine.make_task(store, a.project, project, found, b.work / "tasks" / task_id)
         good += 1
-        print("ok, needs your review")
+        print("ok, needs your review" + ("" if task["text_from"].startswith("http") else f" (text from: {task['text_from']})"))
     print(f"{good} tasks for {a.project}. Next: bench.py approve")
 
 
@@ -291,7 +319,8 @@ def cmd_approve(b, a):
     tasks = b.tasks()
     if not a.task:
         for t in tasks.values():
-            print(f"{'approved' if t['approved'] else 'WAITING '}  {t['id']}  {t['date']}  {t['subject'][:70]}")
+            print(f"{'approved' if t['approved'] else 'WAITING '}  {t['id']}  {t['date']}  {t['subject'][:70]}"
+                  + ("" if t["text_from"].startswith("http") else "  [no issue or pull request text]"))
         return
     if a.task not in tasks:
         raise Trouble(f"no task {a.task}")
@@ -513,9 +542,10 @@ def cmd_preflight(b, a):
     check("git", bool(shutil.which("git")))
     print(f"ok   sandbox: {b.sandbox.ready()}")
     free = shutil.disk_usage(b.work).free / 1e9
-    check(f"disk: {free:.0f} GB free", free > 15, "the images need about 15 GB")
+    check(f"disk: {free:.0f} GB free", free > DISK_GB, f"the images and working copies need about {DISK_GB} GB")
     name = a.project
     b.build(name)
+    print("ok   no published copy of the project in the image")
     b.sandbox.open_network(name)
     with tempfile.TemporaryDirectory(dir=b.work) as tmp:
         tree = pathlib.Path(tmp) / "tree"

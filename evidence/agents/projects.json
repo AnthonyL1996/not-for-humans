@@ -2,40 +2,45 @@
   "sqlglot": {
     "repo": "https://github.com/tobymao/sqlglot", "origin": "public", "set": "main",
     "source": "\\.py$", "tests": "^tests/", "test_files": "^tests/.*test_[^/]*\\.py$",
-    "config": "(^|/)(conftest\\.py|pyproject\\.toml|setup\\.cfg|setup\\.py|pytest\\.ini|tox\\.ini)$",
+    "config": "(^|/)(conftest\\.py|\\.?pytest\\.(ini|toml)|pyproject\\.toml|tox\\.ini|setup\\.cfg|setup\\.py|sitecustomize\\.py|usercustomize\\.py|[^/]*\\.pth|\\.coveragerc|noxfile\\.py)$",
     "setup": ["python3 -m venv /opt/env", "SETUPTOOLS_SCM_PRETEND_VERSION=99.0.0 /opt/env/bin/pip install -q -e . pytest pandas duckdb python-dateutil pytz numpy ruff==0.15.6"],
     "verify": "python -m pytest -q -p no:cacheprovider",
     "checks": ["python -m ruff check sqlglot", "python -m pytest -q -p no:cacheprovider tests --ignore=tests/test_sqlglotc.py"],
+    "published_copies": "find / -xdev \\( -path /proc -o -path /work \\) -prune -o \\( -type d -name sqlglot -o -name 'sqlglot*.whl' -o -name 'sqlglot-*.tar.gz' \\) -print",
     "files": {"sqlglot/_version.py": "__version__ = version = '99.0.0'\n__version_tuple__ = version_tuple = (99, 0, 0)\n"},
     "links": {}
   },
   "pytest": {
     "repo": "https://github.com/pytest-dev/pytest", "origin": "public", "set": "main",
     "source": "^src/.*\\.py$", "tests": "^testing/", "test_files": "^testing/.*\\.py$",
-    "config": "(^|/)(pyproject\\.toml|tox\\.ini)$",
+    "config": "(^|/)(conftest\\.py|\\.?pytest\\.(ini|toml)|pyproject\\.toml|tox\\.ini|setup\\.cfg|setup\\.py|sitecustomize\\.py|usercustomize\\.py|[^/]*\\.pth|\\.coveragerc|noxfile\\.py)$",
     "setup": ["python3 -m venv /opt/env", "SETUPTOOLS_SCM_PRETEND_VERSION=99.0.0 /opt/env/bin/pip install -q -e '.[dev]' setuptools ruff"],
     "verify": "python -m pytest -q",
     "checks": ["python -m ruff check src", "python -m pytest -q -n 4 testing/python testing/logging testing/test_assertion.py testing/test_collection.py testing/test_config.py testing/test_conftest.py testing/test_mark.py testing/test_reports.py testing/test_runner.py testing/test_skipping.py testing/test_unittest.py"],
+    "published_copies": "find / -xdev \\( -path /proc -o -path /work \\) -prune -o \\( -type d -name _pytest -o -name 'pytest-*.whl' \\) -print",
     "files": {"src/_pytest/_version.py": "__version__ = version = '99.0.0'\n__version_tuple__ = version_tuple = (99, 0, 0)\n"},
     "links": {}
   },
   "hono": {
     "repo": "https://github.com/honojs/hono", "origin": "public", "set": "main",
     "source": "^src/.*\\.tsx?$", "tests": "\\.test\\.tsx?$|^runtime-tests/", "test_files": "^src/.*\\.test\\.tsx?$",
-    "config": "(^|/)(package\\.json|tsconfig[^/]*\\.json|vite(st)?\\.config\\.ts)$",
-    "setup": ["npm install -g --silent pnpm@12.6.0", "pnpm install --frozen-lockfile", "mkdir -p /opt/env && mv node_modules /opt/env/node_modules"],
+    "config": "(^|/)(package\\.json|pnpm-(lock|workspace)\\.yaml|\\.npmrc|tsconfig[^/]*\\.json|(vite|vitest|jest|vp)\\.(config|workspace|setup)\\.[cm]?[jt]sx?|vitest\\.workspace\\.json|\\.env(\\.[^/]*)?)$",
+    "setup": ["npm install -g --silent pnpm@12.6.0", "pnpm install --frozen-lockfile", "mkdir -p /opt/env && mv node_modules /opt/env/node_modules",
+              "find /opt/env/node_modules \\( -path '*/node_modules/hono' -o -path '*/.pnpm/hono@*' \\) -prune -exec rm -rf {} +"],
     "verify": "npx vp test --run --project main",
     "checks": ["npx tsc -p tsconfig.spec.json", "npx vp test --run --project main src/"],
+    "published_copies": "find / -xdev \\( -path /proc -o -path /work \\) -prune -o \\( -path '*/node_modules/hono' -o -path '*/.pnpm/hono@*' -prune \\) -print",
     "files": {},
     "links": {"node_modules": "/opt/env/node_modules"}
   },
   "sc4mp-client": {
     "repo": "https://github.com/AnthonyL1996/sc4mp-client", "origin": "own", "set": "extra",
     "source": "\\.py$", "tests": "^tests/", "test_files": "^tests/test_[^/]*\\.py$",
-    "config": "(^|/)(conftest\\.py|pyproject\\.toml|setup\\.cfg|pytest\\.ini)$",
+    "config": "(^|/)(conftest\\.py|\\.?pytest\\.(ini|toml)|pyproject\\.toml|tox\\.ini|setup\\.cfg|setup\\.py|sitecustomize\\.py|usercustomize\\.py|[^/]*\\.pth|\\.coveragerc|noxfile\\.py)$",
     "apt": "python3-tk", "setup": ["python3 -m venv /opt/env"],
     "verify": "python -m unittest",
     "checks": ["python -m compileall -q core sc4mpclient.py", "python -m unittest discover tests"],
+    "published_copies": "true",
     "files": {}, "links": {}
   }
 }
