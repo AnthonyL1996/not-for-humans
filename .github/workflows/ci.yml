@@ -35,7 +35,16 @@ jobs:
       - run: npm ci --prefix tests/eslint --ignore-scripts --no-audit --no-fund
       # ShellCheck comes from requirements-dev.txt, pinned.
       - run: shellcheck examples/parallel/workers.sh
-      # -rs prints why tests were skipped. tests/test_integration.py is skipped
-      # here: CI does not install worktree-db yet, and the test needs WORKTREE_DB_BIN.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: AnthonyL1996/worktree-db
+          ref: af9ae11190ada1fd5605ace01d4a9430b6fde7d5
+          path: .worktree-db
+          persist-credentials: false
+      - run: test -x /usr/lib/postgresql/16/bin/initdb || sudo apt-get install -y postgresql-16
+      # REQUIRE_INTEGRATION turns a missing tool or server into a failure instead of a skip.
       - run: python -m pytest -q -rs tests
+        env:
+          WORKTREE_DB_BIN: ${{ github.workspace }}/.worktree-db/worktree-db
+          REQUIRE_INTEGRATION: "1"
       - run: python scripts/mutate.py

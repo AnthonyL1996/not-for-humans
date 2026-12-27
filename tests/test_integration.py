@@ -19,10 +19,16 @@ TOOL = os.environ.get("WORKTREE_DB_BIN")
 BIN = pathlib.Path(os.environ.get("PG_BINDIR", "/usr/lib/postgresql/16/bin"))
 PORT = os.environ.get("TEST_PGPORT", "5621")
 
-pytestmark = [
-    pytest.mark.skipif(not TOOL, reason="WORKTREE_DB_BIN is not set"),
-    pytest.mark.skipif(not (BIN / "initdb").exists(), reason=f"no Postgres server binaries in {BIN}"),
-]
+MISSING = [reason for reason, bad in (
+    ("WORKTREE_DB_BIN is not set", not TOOL),
+    (f"no Postgres server binaries in {BIN}", not (BIN / "initdb").exists())) if bad]
+
+
+def test_integration_is_not_skipped_where_it_is_required():
+    assert not (MISSING and os.environ.get("REQUIRE_INTEGRATION")), MISSING
+
+
+needs_server = pytest.mark.skipif(bool(MISSING), reason="; ".join(MISSING))
 
 
 @pytest.fixture(scope="module")
@@ -71,6 +77,7 @@ def databases(env):
     return out.split()
 
 
+@needs_server
 def test_each_worker_gets_its_own_database_and_clean_drops_them(env):
     r = env.start(3)
     assert r.returncode == 0, r.stderr
@@ -81,11 +88,13 @@ def test_each_worker_gets_its_own_database_and_clean_drops_them(env):
     assert databases(env) == [] and not list(env.trees.glob("*"))
 
 
+@needs_server
 def test_no_worker_starts_when_the_server_is_unreachable(env):
     r = env.start(2, PGPORT="1")
     assert r.returncode != 0 and env.agents() == [] and databases(env) == []
 
 
+@needs_server
 def test_locked_worktree_keeps_its_database(env):
     assert env.start(1).returncode == 0
     env.git("worktree", "lock", str(env.trees / "worker-1"))
@@ -93,6 +102,7 @@ def test_locked_worktree_keeps_its_database(env):
     assert len(databases(env)) == 1
 
 
+@needs_server
 @pytest.mark.parametrize("then", ["resume", "clean"])
 def test_recovery_after_the_database_was_cleaned_by_hand(env, then):
     assert env.start(1).returncode == 0
@@ -105,6 +115,7 @@ def test_recovery_after_the_database_was_cleaned_by_hand(env, then):
     assert len(databases(env)) == (1 if then == "resume" else 0)
 
 
+@needs_server
 def test_clean_after_the_worktree_files_were_deleted(env):
     assert env.start(1).returncode == 0
     env.run("stop")
@@ -114,6 +125,7 @@ def test_clean_after_the_worktree_files_were_deleted(env):
     assert databases(env) == [] and env.start(1).returncode == 0
 
 
+@needs_server
 def test_isolation_benchmark_runs_one_round(env, tmp_path):
     """The published benchmark still works. One round is too little to compare with the result."""
     import sys

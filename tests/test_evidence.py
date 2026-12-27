@@ -22,22 +22,22 @@ def test_isolation_page_shows_the_recomputed_numbers(result):
     assert iso.tables(result) in page
     shared, serial, own = (result[s] for s in iso.SETUPS)
     for text in (
-        f"in {shared['wrong']} of {shared['runs']} worker runs", f"none of {own['runs']} were wrong",
-        f"{shared['wrong']} of the {shared['should_pass']} workers that should have passed",
+        f"gave {own['wrong']} wrong results in {own['runs']} worker runs",
         f"{iso.upper_bound(own['rounds']):.1%} (one-sided",
-        f"{own['seconds'][6]:.2f} against {serial['seconds'][6]:.2f} seconds, but {own['seconds_with_cleaning'][6]:.2f} with cleaning",
-        f"took {own['cleaning'][6]:.2f} seconds",
+        f"in {shared['blamed_on_others']} of 20 rounds because of another worker's change",
     ):
         assert text in page, text
     assert own["wrong"] == serial["wrong"] == 0 and shared["bad_rounds"] == shared["rounds"] == 60
+    assert own["blamed_on_others"] == serial["blamed_on_others"] == 0
     assert not any(v["false_passes"] for v in result.values())
 
 
-@pytest.mark.parametrize("page", ["README.md", "llms.txt", "evidence/README.md",
-                                  "03-outer-loop-orchestration/running-parallel-agents.md"])
-def test_other_pages_quote_the_same_numbers(result, page):
-    quoted = re.findall(r"\b(\d+) of 240", (ROOT / page).read_text())
-    assert quoted == [str(result["shared_parallel"]["wrong"]), str(result["isolated_parallel"]["wrong"])]
+@pytest.mark.parametrize("page", ["README.md", "evidence/README.md"])
+def test_other_pages_make_the_allowed_claim_only(result, page):
+    text = (ROOT / page).read_text()
+    assert f"{result['isolated_parallel']['wrong']} wrong results in 240 worker runs" in text
+    assert "every round" in text and "built to collide" in text
+    assert "212" not in text, "the count reflects the chosen roles, so it is no headline"
 
 
 def rewrite(tmp_path, change):

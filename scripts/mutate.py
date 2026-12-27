@@ -119,12 +119,18 @@ BREAKS = {
     "too many attempts accepted": (
         "evidence/schema.json", '"minimum": 1, "maximum": 3', '"minimum": 1',
         TEST + ["tests/test_summarise.py"], "above 3"),
-    'isolation page quotes another number': (
-        'evidence/isolation/README.md', 'in 212 of 240 worker runs', 'in 112 of 240 worker runs',
+    "isolation page quotes another number": (
+        "evidence/isolation/README.md", "| 212 of 240 |", "| 112 of 240 |",
         TEST + ["tests/test_evidence.py"], "test_isolation_page_shows"),
-    'README quotes another number': (
-        'README.md', 'results in 212 of 240', 'results in 211 of 240',
+    "README quotes another number": (
+        "README.md", "gave 0 wrong results in 240", "gave 1 wrong results in 240",
         TEST + ["tests/test_evidence.py"], "test_other_pages"),
+    "clean ignores edits hidden by index flags": (
+        WORKERS, '&& hidden "$1"; }', '; }',
+        TEST + ["tests/test_workers.py", "-k", "hidden_by_index_flags"], "hidden_by_index_flags"),
+    "clean blames a sparse checkout": (
+        WORKERS, 'if [[ -e "$1/${entry:2}" || -L "$1/${entry:2}" ]]; then echo hidden; fi', "echo hidden",
+        TEST + ["tests/test_workers.py", "-k", "sparse"], "test_sparse_checkout"),
     'isolation summary trusts the wrong column': (
         'scripts/isolation_summary.py', 'if wrong != bool(r["wrong"]):', 'if False:',
         TEST + ["tests/test_evidence.py"], "does not match the exit code"),

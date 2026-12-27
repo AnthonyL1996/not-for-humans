@@ -2,14 +2,14 @@
 
 **A playbook for running coding agents reliably, especially several in parallel. Its core rules say what they rest on, and its checks have been broken on purpose to prove that they work.**
 
-- **Isolation, measured.** In a synthetic benchmark, workers that shared one database got wrong test results in 212 of 240 runs. With one database per worktree: 0 of 240. [Data, script and limits](evidence/isolation/README.md)
-- **40 rules, each with its basis.** A study, one team's experience, our own benchmark or plain opinion, plus when the rule does not apply. [Start with parallel agents](03-outer-loop-orchestration/running-parallel-agents.md)
-- **Checks that are themselves checked.** [mutate.py](scripts/mutate.py) breaks this repository in 51 ways, from a dead link to a cleanup that deletes commits. The checks catch every one.
+- **40 rules, each with its basis.** A study, one team's experience or plain opinion, plus when the rule does not apply. [Start with parallel agents](03-outer-loop-orchestration/running-parallel-agents.md)
+- **Checks that are themselves checked.** [mutate.py](scripts/mutate.py) breaks this repository in 53 ways, from a dead link to a cleanup that deletes commits. The checks catch every one.
 - **A tool you can run.** [workers.sh](examples/parallel/README.md) starts N isolated agents, refuses to start if any database check fails, and never removes a worktree whose `HEAD` holds commits that no branch or tag has.
+- **A demonstration you can repeat.** On a workload built to collide, a shared database gave at least one wrong test result in every round. One database per worktree gave 0 wrong results in 240 worker runs. [Script, data and faults](evidence/isolation/README.md)
 
 It is for developers who already use coding agents and want fewer bad changes, or who want to go from one agent to a few.
 
-**Limits.** The benchmark is synthetic and used no agent: it shows what goes wrong when workers share a database, not how often. Whether the playbook makes agents better is not measured yet. The [protocol](evidence/PROTOCOL.md) for that is ready.
+**Not measured yet:** whether this method makes agents better. We have no measured result about it. The [protocol](evidence/PROTOCOL.md) for that is ready.
 
 Last verified: 2026-12-27. Each page has its own date.
 
@@ -25,7 +25,7 @@ Last verified: 2026-12-27. Each page has its own date.
 3. **Prove that a check can fail.** Break the code once and watch it turn red. [Verification artifacts](02-inner-loop-verification/verification-artifacts.md)
 4. **Do not let the builder grade itself.** Use a program, or a verifier with fresh context. [Patterns](03-outer-loop-orchestration/7-orchestration-patterns.md)
 5. **Go parallel only when the work splits.** [Kim et al.](https://arxiv.org/abs/2512.08296) measured from +80.8% on work that splits to -70% on sequential planning. [Escalation ladder](03-outer-loop-orchestration/coordination-tax-ladder.md)
-6. **Isolate every worker, or do not start it.** Own worktree, ports and database. In [our benchmark](evidence/isolation/README.md), that removed every wrong result. [Running parallel agents](03-outer-loop-orchestration/running-parallel-agents.md)
+6. **Isolate every worker, or do not start it.** Own worktree, ports and database. [Running parallel agents](03-outer-loop-orchestration/running-parallel-agents.md)
 7. **Put limits below the model.** A prompt is not a security boundary. [Security](01-substrate-os/security.md)
 8. **Count accepted changes per unit of cost**, not pull requests. [Measure](03-outer-loop-orchestration/running-parallel-agents.md#6-measure)
 
@@ -51,7 +51,7 @@ Last verified: 2026-12-27. Each page has its own date.
 | **03 Outer loop** | [Seven patterns](03-outer-loop-orchestration/7-orchestration-patterns.md), [escalation ladder](03-outer-loop-orchestration/coordination-tax-ladder.md), [parallel agents](03-outer-loop-orchestration/running-parallel-agents.md), [delegation](03-outer-loop-orchestration/verbatim-delegation.md), [stop rules](03-outer-loop-orchestration/loops-and-stop-rules.md), [when not to use agents](03-outer-loop-orchestration/when-not-to-use-agents.md) |
 | **04 Workflows** | [Software](04-workflows/software-development.md), [data science](04-workflows/data-science.md), [research](04-workflows/research.md), [LLM evals](04-workflows/llm-analysis-and-evals.md) |
 | **Reuse** | [Audit prompts](prompts/maintenance-audits.md), [AGENTS.md template](templates/AGENTS.md.template), [parallel example](examples/parallel/README.md) |
-| **Evidence** | [Status](evidence/README.md), [isolation benchmark](evidence/isolation/README.md) ([design](evidence/isolation/DESIGN.md)), [agent protocol](evidence/PROTOCOL.md) |
+| **Evidence** | [Status](evidence/README.md), [isolation demonstration](evidence/isolation/README.md) ([design](evidence/isolation/DESIGN.md)), [agent protocol](evidence/PROTOCOL.md) |
 
 Agents start at [llms.txt](llms.txt). Editing rules are in [AGENTS.md](AGENTS.md).
 

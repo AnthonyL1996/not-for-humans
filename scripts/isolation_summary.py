@@ -12,6 +12,7 @@ import sys
 RESULTS = pathlib.Path(__file__).resolve().parent.parent / "evidence/isolation/results.csv"
 SETUPS = ("shared_parallel", "shared_reset_serial", "isolated_parallel")
 WORKERS, ROUNDS, MUST_FAIL = (2, 4, 6), 20, 5  # role 5 forgot its migration
+OWN_ERROR = 'UndefinedColumn: column "status" does not exist'  # what role 5 reports when it is alone
 
 
 def load(path=RESULTS):
@@ -48,6 +49,7 @@ def summarise(rounds):
             "runs": len(rows), "wrong": sum(r["wrong"] for r in rows),
             "should_pass": sum(r["role"] != MUST_FAIL for r in rows),
             "false_passes": sum(r["wrong"] for r in rows if r["role"] == MUST_FAIL),
+            "blamed_on_others": sum(r["role"] == MUST_FAIL and r["message"] != OWN_ERROR for r in rows),
             "rounds": len(groups), "bad_rounds": sum(any(r["wrong"] for r in g) for g in groups.values()),
             "seconds": {}, "seconds_with_cleaning": {}, "cleaning": {},
         }
@@ -78,5 +80,6 @@ if __name__ == "__main__":
     print(f"\nWrong among workers that should pass, shared_parallel: "
           f"{result['shared_parallel']['wrong']} of {result['shared_parallel']['should_pass']}")
     print(f"False passes of role {MUST_FAIL}, all setups: {sum(v['false_passes'] for v in result.values())}")
+    print(f"Role {MUST_FAIL} failed because of another worker, shared_parallel: {result['shared_parallel']['blamed_on_others']} of 20")
     print(f"Upper 95% limit for 0 of {clean['rounds']} rounds: {upper_bound(clean['rounds']):.1%}")
     print(f"Median cleaning seconds at 6 workers: {clean['cleaning'][6]:.2f}")

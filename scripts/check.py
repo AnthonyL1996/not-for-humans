@@ -33,7 +33,7 @@ def check(name):
 
 
 def files(root, *patterns):
-    skip = {".git", "node_modules", ".venv", "__pycache__", ".pytest_cache", ".hypothesis"}
+    skip = {".git", "node_modules", ".venv", ".worktree-db", "__pycache__", ".pytest_cache", ".hypothesis"}
     return sorted(p for pat in patterns for p in root.rglob(pat)
                   if p.is_file() and not skip & set(p.relative_to(root).parts))
 

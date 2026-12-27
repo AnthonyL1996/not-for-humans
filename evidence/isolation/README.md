@@ -1,8 +1,11 @@
-# Isolation benchmark
+# Isolation demonstration
 
 Last verified: 2026-12-27. Every number here is recomputed from [results.csv](results.csv) by [isolation_summary.py](../../scripts/isolation_summary.py), and a test compares them with this page.
 
-**Result.** When 2, 4 or 6 workers with different schema changes shared one database, test results were wrong in 212 of 240 worker runs, and in every round. With one database per worktree, made by [worktree-db](https://github.com/AnthonyL1996/worktree-db), none of 240 were wrong.
+**A demonstration on a workload built to collide, not a measurement.** One worker renames a column that the others write to, so sharing a database had to go wrong. What the runs showed:
+
+- A shared database gave at least one wrong test result in every round.
+- One database per worktree, made by [worktree-db](https://github.com/AnthonyL1996/worktree-db), gave 0 wrong results in 240 worker runs.
 
 <!-- generated: python3 scripts/isolation_summary.py -->
 | Setup | Wrong results | Rounds with a wrong result |
@@ -18,23 +21,28 @@ Last verified: 2026-12-27. Every number here is recomputed from [results.csv](re
 | `isolated_parallel` | 1.44 | 2.59 | 3.74 |
 | `isolated_parallel`, with cleaning up | 1.89 | 3.75 | 5.52 |
 
-## What it shows
+## What you may conclude
 
-- **Sharing broke the tests, not the code.** 212 of the 220 workers that should have passed failed. An agent that sees such a failure may "fix" correct code.
-- **Isolation removed every wrong result here.** Zero in 60 rounds is not proof of zero. Workers in a round are not independent, so count rounds: the true share of bad rounds could be up to 4.9% (one-sided 95% limit).
-- **Isolation was faster than taking turns, until you count cleaning up.** At 6 workers: 3.74 against 5.75 seconds, but 5.52 with cleaning. Cleaning ran one worktree at a time, took 1.79 seconds at the median and includes removing the worktree. The serial setup had no cleaning counted.
-- Sharing was fastest, and useless.
+- A shared database can make correct code fail its tests. An agent that sees that may "fix" code that was right.
+- One database per worktree prevented this here. Zero in 60 rounds is not proof of zero: the true share of bad rounds could be up to 4.9% (one-sided 95% limit).
 
-## What it does not show
+**Not:** how often this happens in real projects, that isolation is faster, or anything about coding agents. No agent took part.
 
-- **How often this happens in real projects.** The workload is synthetic, and the roles were chosen to touch the same table. It shows what can go wrong.
-- **Anything about coding agents.** No agent or language model was involved.
-- **False passes.** We expected that a worker without its migration (role 5) might pass thanks to another worker's change. It never did, in any setup.
-- **Speed elsewhere.** One Linux machine with 2 cores and a local Postgres 16. Each test waits 50 ms, which favours running in parallel.
+## Deviations and faults
+
+Added 2026-12-27, after an independent review. [DESIGN.md](DESIGN.md) is the prior record and stays as it was.
+
+- **The outcome was built in.** The count of wrong results reflects the chosen roles, not a rate.
+- **Creating worktrees was not timed.** The design says it is timed apart. `run.py` does it before the clock starts and records nothing.
+- **The shared setups used no worktrees**, only one database. So the setups differ in more than the database.
+- **The seconds are not a fair comparison.** `isolated_parallel` leaves out cleaning up, while `shared_reset_serial` includes its resets. The last row adds cleaning, which ran one worktree at a time.
+- **No false pass occurred: 0 of 20 in each setup.** The design expected that the worker without its migration (role 5) might pass thanks to another worker. In the shared setup it did fail each time, but in 19 of 20 rounds because of another worker's change. Only once was its own missing column the reported error.
+- **Baselines are missing.** One schema per worker, or tests that roll back their transaction, might also prevent the collisions.
+- One Linux machine with 2 cores and a local Postgres 16. Each test waits 50 ms, which favours running in parallel.
 
 ## Repeat it
 
-The [design](DESIGN.md) was committed before the counted run of 180 rounds. That order rests on our own commit log. The run used `worktree-db` commit `6e7b2a1`.
+The [design](DESIGN.md) was committed before the counted run of 180 rounds. That order rests on our own commit log. The run used `worktree-db` commit `6e7b2a1`, not a release.
 
 ```bash
 # PGHOST, PGPORT and PGUSER set; app_template made from bench/template.sql; pip install psycopg
