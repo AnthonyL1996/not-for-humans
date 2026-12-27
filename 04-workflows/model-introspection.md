@@ -37,8 +37,20 @@ Use these to inspect internal activations, map multi-step reasoning circuits, or
 | [repeng](https://github.com/vgel/repeng) | Inference-time activation steering vectors—dial behaviors up or down without mutating weights | MIT |
 | [obliterate-model](https://github.com/0xSero/obliterate-model) | Agent skill for native-format refusal-direction ablation across BF16/FP8/MXFP4/MoE/CoT checkpoints | MIT |
 
+## 4. Model adaptation ladder
+
+Escalate model customization the same way you escalate orchestration—do not pay for RL when a zero-training edit or prompt fix solves the problem.
+
+| Rung | Mechanism | Example | When it wins |
+|---|---|---|---|
+| **0. Prompt / effort** | System prompt, `AGENTS.md`, `reasoning_effort` | Base model tuning | Free and reversible; moves *along* the base accuracy–compute curve |
+| **1. Weight-space surgery** | Closed-form rank-1/ARA edit on a few BF16 attention layers; **0 gradient steps** | [Inkling-2-Mini-Thinkingless](https://huggingface.co/Ash-Eriga/Inkling-2-Mini-Thinkingless) (5 `attn.wo_ud` layers, experts untouched: −35% GPQA tokens at `high`, +4.0 pp LCB v6 at `xhigh`) | Narrow internal behaviors (circular overthinking, refusal, slop) on ~1 GPU |
+| **2. Harness-adapted RL** | [TRL AsyncGRPO](https://huggingface.co/docs/trl/main/en/async_grpo_trainer) LoRA trained on sandboxed [Harbor](https://github.com/laude-institute/harbor) rollouts inside your exact agent harness | [Inkling-2-Mini-pi-adapted](https://huggingface.co/harness-hub/Inkling-2-Mini-pi-adapted) (`r=32` LoRA, verifier reward + tool/token efficiency shaping: −22–33% tool calls, −38–40% tokens, +12.7 pp under 1 h cap) | High-volume agent loops where cutting tool calls and wall-clock timeouts pays for RL compute |
+
 ## Guardrails for weight manipulation
 
 - **Abliteration is still surgery:** Naive vector subtraction alters weight norms and can degrade coding logic or trigger infinite reasoning loops in thinking models. Prefer norm-preserving or KL-constrained methods.
-- **Prefer reversible steering first:** If you only need tone, verbosity, or refusal adjustments, test runtime steering (`repeng` or `nnsight`) before burning edits into weights.
-- **Gate every modified checkpoint:** Run your tool-calling smoke test and personal failure eval ([audit prompt 5](../prompts/maintenance-audits.md)) before and after surgery; reject any checkpoint whose coding accuracy or tool-call reliability drops.
+- **Require a causal control:** For zero-training weight edits, test a norm-matched orthogonal control vector (as in `Thinkingless`) to confirm the gain disappears when rotated.
+- **Report tight and generous budgets:** Harness RL often cuts tool calls and timeouts without raising unlimited-time accuracy (`pi-adapted` gains +12.7 pp at 1 h, ~equal at 4 h). Always run paired base vs. adapter evals under both budgets.
+- **Check KL drift and drafters:** Low-KL LoRAs (`0.002–0.004 nats/token`) keep frozen speculative-decoding drafters effective without co-training; large drift breaks them.
+- **Prefer reversible steering first** (`repeng` or `nnsight`), and gate every modified checkpoint against your tool-calling smoke test and failure eval ([audit prompt 5](../prompts/maintenance-audits.md)).
