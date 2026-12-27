@@ -70,7 +70,19 @@ state_of() {
 }
 
 # Do not let a user's status.showUntrackedFiles=no hide files that would be deleted.
-uncommitted() { git -C "$1" status --porcelain --untracked-files=normal | wc -l | tr -d ' '; }
+# Do not trust the skip-worktree and assume-unchanged flags either: they hide edits.
+uncommitted() { { git -C "$1" status --porcelain --untracked-files=normal && hidden "$1"; } | wc -l | tr -d ' '; }
+
+# Tracked files that Git was told not to look at, if they exist. A sparse
+# checkout sets the same flag, but its files are absent, so nothing can be lost.
+hidden() {
+  git -C "$1" ls-files -v -z | while IFS= read -r -d '' entry; do
+    case "$entry" in
+      S\ * | [[:lower:]]\ *)
+        if [[ -e "$1/${entry:2}" || -L "$1/${entry:2}" ]]; then echo hidden; fi ;;
+    esac
+  done
+}
 
 # Git's own directory for a slot's worktree. It still holds HEAD after someone
 # deletes the worktree's files.
@@ -129,6 +141,8 @@ removable() {
   if [[ "$dirty" != 0 ]]; then
     if [[ "$discard" != 1 ]]; then
       say "slot $slot: $dirty uncommitted file(s) in $path; kept with its database"
+      [[ -z "$(hidden "$path")" ]] ||
+        say "  Some carry skip-worktree or assume-unchanged, so git status hides them: git ls-files -v"
       return 1
     fi
     force=1

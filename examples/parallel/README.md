@@ -22,7 +22,7 @@ It needs Git, Bash, `ps` and [worktree-db](https://github.com/AnthonyL1996/workt
 - It starts no worker unless `worktree-db check` passes for **every** slot.
 - If preparation fails, it removes the worktrees and branches of that run. It drops only databases that passed their check, because another one may be older than this run.
 - If a worker fails in the first seconds, it stops the others and keeps all worktrees.
-- `stop --clean` checks that a worktree can go before it drops the database. It keeps both if there are uncommitted files, commits on no branch or tag, an unfinished rebase, merge, cherry-pick, revert or bisect, a lock, or submodules.
+- `stop --clean` checks that a worktree can go before it drops the database. It keeps both if there are uncommitted files (also those hidden by `skip-worktree` or `assume-unchanged`), commits on no branch or tag, an unfinished rebase, merge, cherry-pick, revert or bisect, a lock, or submodules.
 - `--discard-uncommitted` deletes uncommitted files only, never the commits above. A branch is deleted only if it never moved from its start and another branch or tag holds that commit.
 - A database that was already cleaned is no error. `--resume` makes a new one, without the worker's changes, and says so.
 - It does not kill a process whose start time differs from the one it recorded.
@@ -37,4 +37,4 @@ It needs Git, Bash, `ps` and [worktree-db](https://github.com/AnthonyL1996/workt
 
 States: `running`, `exited:<code>`, `exited:stopped`, `died` (no exit code), `orphaned` (only children left), `prepared`. In `status`, `on=detached` means that new commits are on no branch yet. For a dead worker, see [when a worker dies](../../03-outer-loop-orchestration/running-parallel-agents.md#4-when-a-worker-dies). Logs and state are in `.git/parallel-workers/`.
 
-Tests use a stub agent and a stub `worktree-db` on Linux. `tests/test_integration.py` uses the real `worktree-db` and Postgres 16. It passed on 2026-12-27 with a development copy. **CI skips it**, because CI does not install `worktree-db` yet. The script has not been tried on macOS, with a real Neon project, or with a real agent.
+Tests use a stub agent and a stub `worktree-db` on Linux. `tests/test_integration.py` uses the real `worktree-db` and Postgres 16. It passed on 2026-12-27 with commit `af9ae11`, and CI runs it with that commit. The script has not been tried on macOS, with a real Neon project, or with a real agent.

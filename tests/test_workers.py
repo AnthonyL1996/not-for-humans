@@ -356,6 +356,36 @@ def test_untracked_files_count_even_if_git_hides_them(env):
     assert (env.trees / "worker-1/new.txt").exists()
 
 
+@pytest.mark.parametrize("flag", ["--skip-worktree", "--assume-unchanged"])
+def test_edits_hidden_by_index_flags_are_kept(env, flag):
+    (env.repo / "a.txt").write_text("old")
+    env.git("add", "a.txt")
+    env.git("commit", "-q", "-m", "a")
+    assert env.start(1).returncode == 0
+    tree = env.trees / "worker-1"
+    env.git("update-index", flag, "a.txt", cwd=tree)
+    (tree / "a.txt").write_text("new")
+    assert env.git("status", "--porcelain", cwd=tree) == ""
+    r = env.run("stop", "--clean")
+    assert r.returncode != 0 and "git status hides them" in r.stderr
+    assert (tree / "a.txt").read_text() == "new" and env.dbs() == ["db-worker-1"]
+    assert env.run("stop", "--clean", "--discard-uncommitted").returncode == 0
+
+
+def test_sparse_checkout_does_not_block_clean(env):
+    for name in ("in/a.txt", "out/b.txt"):
+        (env.repo / name).parent.mkdir()
+        (env.repo / name).write_text("x")
+    env.git("add", ".")
+    env.git("commit", "-q", "-m", "files")
+    assert env.start(1).returncode == 0
+    tree = env.trees / "worker-1"
+    env.git("sparse-checkout", "set", "in", cwd=tree)
+    assert not (tree / "out").exists()
+    r = env.run("stop", "--clean")
+    assert r.returncode == 0, r.stderr
+
+
 # --- slots do not get stuck ------------------------------------------------
 def test_locked_worktree_keeps_its_database(env):
     assert env.start(1).returncode == 0
