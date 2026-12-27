@@ -11,8 +11,8 @@ Across 18 models, performance became less reliable as input grew, even on simple
 
 ## Tooling to keep context clean
 
-Prefer indexed retrieval over lossy CLI output compressors—aggressive stdout stripping can hide the exact stack trace or failing line an agent needs to debug.
+Prefer indexed retrieval over lossy CLI output compressors—aggressive stdout stripping can hide the exact stack trace or failing line an agent needs to debug. Only add context middleware when measurements show raw tool output is actually hurting performance.
 
-- [context-mode](https://github.com/mksglu/context-mode) (`ELv2`, source-available): keeps verbose tool output out of context while keeping the full text searchable in local SQLite FTS5.
-- [code-review-graph](https://github.com/tirth8205/code-review-graph) (`MIT`): local-first code intelligence graph (MCP/CLI) so agents read only relevant symbols.
+- [context-mode](https://github.com/mksglu/context-mode) (`ELv2`, source-available): keeps genuinely huge tool outputs (build logs, giant JSON) out of context while keeping full text searchable in local SQLite FTS5; unnecessary for normal commands.
+- [code-review-graph](https://github.com/tirth8205/code-review-graph) (`MIT`): local-first code intelligence graph (MCP/CLI); mainly useful on massive monorepos or smaller local models with tight KV budgets—frontier models with `rg`/LSP rarely need a pre-built index.
 - [agentsview](https://github.com/kenn-io/agentsview) (`MIT`): local-first transcript search and token analytics across coding agents (useful for [audit prompts 1–5](../prompts/maintenance-audits.md)).
