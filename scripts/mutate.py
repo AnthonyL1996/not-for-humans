@@ -169,7 +169,7 @@ BREAKS = {
     'usage limit does not pause': (
         'evidence/agents/agent.py', 'code in (401, 403, 429) or bool(STOP.search(text))',
         'False',
-        TEST + ["tests/test_agents.py", "-k", "usage_limit_pauses"], "usage_limit_pauses"),
+        TEST + ["tests/test_agents.py", "-k", "limit_in_the_middle"], "limit_in_the_middle"),
     'hidden tests visible to the agent': (
         'evidence/agents/agent.py', 'trees.start_tree(store, project, task["base"], claude_md',
         'trees.start_tree(store, project, task["fix"], claude_md',
@@ -314,6 +314,9 @@ BREAKS = {
         'evidence/agents/sandbox.py', '"NO_PROXY": PROXY}, None',
         '"NO_PROXY": PROXY}, secret',
         TEST + ["tests/test_agents.py", "-k", "docker_command"], "docker_command"),
+    "pilot without a live check": (
+        "evidence/agents/bench.py", "    need_live(b)\n    b.sandbox.ready()\n    path =", "    b.sandbox.ready()\n    path =",
+        TEST + ["tests/test_agents.py", "-k", "needs_a_passed"], "needs_a_passed"),
     "summary treats runs as independent": (
         "scripts/summarise.py", "    n = len(values)\n", "    n = 3 * len(values)\n",
         TEST + ["tests/test_summarise.py"], "test_interval_width_follows_tasks"),

@@ -217,17 +217,18 @@ class Bench:
                 write(folder / "record.json", record)
                 print(f"{now()} {run_id} ...", end=" ", flush=True)
                 began = datetime.datetime.now()
-                start = end = {}
+                start, end, leaked = {}, {}, False
                 try:
                     outcome, start, end = agent.run_setup(
                         self.sandbox, self.store(name), self.config, name, project, task, setup, cap, folder, self.secret,
                         self.ledger)
                 except agent.Leak as leak:
+                    leaked = True
                     outcome = {"status": "agent_error", "stop": True, "tokens": 0, "tokens_cached": 0,
                                "cost_usd": round(self.ledger.spent(run_id + "/"), 6),
                                "notes": f"the agent wrote the login into {leak}; its files were deleted, not stored"}
                     print("\nSECURITY: the agent wrote your login into a file. The files are deleted. Revoke the token and "
-                          "make a new one before you go on.")
+                          "make a new one before you go on. PAUSED.")
                 finally:
                     agent.tidy(folder, self.guard)
                 stop = outcome.pop("stop")
@@ -244,6 +245,8 @@ class Bench:
                     write(folder / "record.json", record)
                 print(f"{record['status']}, USD {record['cost_usd']:.2f}, total USD {self.spent():.2f}")
                 faults = faults + 1 if record["status"] == "infra_error" else 0
+                if leaked:
+                    return False
                 if stop or faults >= GAVE_UP:
                     print("PAUSED: Claude Code reports a limit, a sign-in problem or repeated faults. The log is in "
                           f"{self.work}/runs. Fix it or wait for your limit to reset, then run the same command again.")
@@ -337,8 +340,20 @@ def cmd_approve(b, a):
         print("approved")
 
 
+def live_key(b):
+    """What a passed live check was about. Another login, model or version needs a new one."""
+    return {"auth": b.auth, "model": b.config["model"], "claude_version": b.config["claude_version"]}
+
+
+def need_live(b):
+    path = b.work / "live-passed.json"
+    if not path.exists() or read(path) != live_key(b):
+        raise Trouble("run bench.py preflight --live first: it shows that this login, model and version report a cost")
+
+
 def cmd_pilot(b, a):
     b.need_secret()
+    need_live(b)
     b.sandbox.ready()
     path = b.work / "pilot.json"
     if not path.exists():
@@ -432,6 +447,7 @@ def check_prereg(b):
 
 def cmd_run(b, a):
     b.need_secret()
+    need_live(b)
     b.sandbox.ready()
     if a.set == "extra":
         plan = check_prereg(b)
@@ -608,7 +624,10 @@ def cmd_preflight(b, a):
     b.need_secret()
     live(b, name, check)
     if failed:
+        (b.work / "live-passed.json").unlink(missing_ok=True)
         raise Trouble(f"{len(failed)} checks failed")
+    write(b.work / "live-passed.json", live_key(b))
+    print("All checks passed. Next: bench.py mine sqlglot")
 
 
 def live(b, name, check):
@@ -621,7 +640,7 @@ def live(b, name, check):
         status, _, charge = agent.settle(result, False, 0.25, 0.0, 0)
         call.charge(charge)
     check("the call has a price", agent.amount((result or {}).get("total_cost_usd")) > 0,
-          "without a price the spending cap cannot work; do not start")
+          "Claude Code reported no cost for this login, so the USD limit cannot work. Do not start the pilot.")
     check("one real call", status == "completed", b.guard.redact(log)[-600:])
     check("the hook blocked once and the run went on", hook[:2] == ["blocked", "passed"], str(hook))
     used = (result or {}).get("modelUsage") or {}

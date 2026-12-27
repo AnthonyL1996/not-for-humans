@@ -2,7 +2,11 @@
 
 Last verified: 2026-12-27. **No agent runs yet.** This runs the [protocol](../PROTOCOL.md) on your machine: Claude Code 2.1.358, model `claude-sonnet-5-6`, effort medium (its default) ([config.json](config.json)). Change them before the pilot, never after.
 
-**You need** a Mac or Linux machine with Docker running (Docker Desktop, OrbStack or Colima; Apple Silicon is fine) and at least 6 GB of memory for it, Claude Code itself for `claude setup-token`, Python 3.9 or newer, Git, and 40 GB of disk.
+**You need**
+
+- a Mac with [Docker Desktop](https://docs.docker.com/desktop/setup/install/mac-install/) running, Apple Silicon or Intel. Give it at least 6 GB of memory under Settings > Resources. (OrbStack, Colima and Linux should work too.)
+- Claude Code on the Mac with your Claude subscription, for `claude setup-token`
+- Python 3.9 or newer, Git, and 40 GB of disk
 
 ## 1. Free: test the setup
 
@@ -15,14 +19,16 @@ It builds an image and runs the real Claude Code against a fake API: does the ho
 
 ## 2. Sign in for the containers
 
-A container cannot read the login in your Mac's Keychain. Make a separate token with `claude setup-token`. It opens your browser and prints the token once. Then, in zsh, paste it at this prompt, not into a file or a chat:
+A container cannot read the login in your Mac's Keychain. So make a separate token: `claude setup-token` opens your browser and prints it once. Then, in zsh, paste it at this prompt, never into a file or a chat:
 
 ```bash
 read -rs 'CLAUDE_CODE_OAUTH_TOKEN?Token: ' && export CLAUDE_CODE_OAUTH_TOKEN
-python3 bench.py preflight --live     # one paid call, a few cents
+python3 bench.py preflight --live     # one real call, a few cents of usage
 ```
 
-To pay by API key instead, set `ANTHROPIC_API_KEY` and put `--auth api` before each command name. That is the safer way: a small [gateway](https://code.claude.com/docs/en/llm-gateway) outside the container holds the key, and the agent never gets it. The documentation describes this for API keys only, not for a subscription token, so with a subscription the token does go into the container.
+This must pass before the pilot starts. It fails if Claude Code reports no cost for your login, because the USD limit would then not work. The variable lasts for this terminal window only.
+
+**This token is inside the container, so code that runs there can read it.** That includes the agent and the projects' own code. [Revoke it](https://claude.ai/settings/claude-code) when the experiment is over.
 
 ## 3. Free, but slow: find tasks and read them
 
@@ -47,13 +53,14 @@ python3 bench.py grade && python3 bench.py summarise
 
 On a Mac, files shared with Docker are slow, so tests take longer than on the host. That costs `checks` the most time, and each run has one time limit for everything, hooks included.
 
-## Money
+## Usage and money
 
-- Before each call, the runner writes its cap to `~/nfh-bench/ledger.jsonl`, and the real price after it. It starts no run if spent, reserved and that run's cap together pass USD 200. So the total can pass 200 only by what one last call overshoots its own cap.
-- A call that used tokens but reports no price is charged at its cap and stops the queue.
+- **Usage limits will interrupt you.** The queue pauses, and the interrupted run counts as a fault, not as a failure. Start the same command again after the reset. Finished runs are never repeated.
+- **USD amounts are estimates of usage, not a bill.** Claude Code computes them from list prices. Runs count against your plan.
+- **Extra usage can be billed.** If you want no bill, turn usage credits off, or set a low monthly limit, under Settings > Usage in your Claude account [before you start](https://support.claude.com/en/articles/12429409-extra-usage-for-paid-claude-plans).
+- Before each call, the runner writes its cap to `~/nfh-bench/ledger.jsonl`, and the reported cost after it. It starts no run if spent, reserved and that run's cap together pass USD 200. So the total can pass 200 only by what one last call overshoots its own cap.
+- A call that used tokens but reports no cost is charged at its cap and stops the queue.
 - Each `--work` folder has its own ledger and its own limit. Use one.
-- Prices are Claude Code's own estimate, not your bill. With a subscription, runs use your plan's limits, and extra usage may be billed if you turned that on.
-- At a usage limit the runner pauses. Start the same command again later. Finished runs are never repeated, and the interrupted one counts as a fault, not as a failure.
 
 ## Safety
 
@@ -61,11 +68,15 @@ The agent runs other people's code. Each run gets a new container without your h
 
 What remains possible:
 
-- **With a subscription, code in the container can read the token**, use it, or send data to the model API. If the agent writes it to a file, the runner deletes that run's files and stops. It redacts logs and transcripts, and deletes each container's home. `bench.py scan` searches all that is kept, and `summarise` refuses if it finds something. It knows plain text, Base64, hex and percent encoding; **other disguises escape**. So revoke the token when you are done.
+- **Code in the container can read the token**, use it, or send data to the model API. If the agent writes it to a file, the runner deletes that run's files, stops and tells you. It redacts logs and transcripts, and keeps no container home. `bench.py scan` searches all that is kept, and `summarise` refuses if it finds something. It knows plain text, Base64, hex and percent encoding; **other disguises escape**. So revoke the token at the end, whatever the scan says.
 - Containers share a kernel. For more distance, run all of this in a virtual machine.
 - The model may remember public code. [Anthropic](https://platform.claude.com/docs/en/models/sonnet-5-6/overview) gives its training data cutoff as October 2026, and the tasks are from November 2026 or later. That is close, so record each change's merge date.
 
 Logs stay in `~/nfh-bench`. Read them before you publish any. Only `study/` is meant for the repository.
+
+## Optional: an API key instead
+
+Set `ANTHROPIC_API_KEY` and put `--auth api` before each command name. A small [gateway](https://code.claude.com/docs/en/llm-gateway) outside the container then holds the key, and the agent never gets it. Usage is billed per token. Give the key's workspace its own USD 200 limit in the Claude Console: a second stop that does not depend on this script. The documentation describes such a gateway for API keys, not for subscription tokens, so the subscription path does not use it.
 
 ## Tested so far
 

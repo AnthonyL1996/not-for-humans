@@ -164,6 +164,8 @@ def lab(tmp_path, tmp_path_factory, monkeypatch):
                 assert made.go("approve", t.parent.name) == 0
             MINED[changes] = tmp_path_factory.mktemp("mined") / "work"  # the same every time: fixed dates and content
             shutil.copytree(tmp_path / "work", MINED[changes])
+        bench.write(tmp_path / "work/live-passed.json",
+                    {"auth": "subscription", "model": "stub-model", "claude_version": "0.0.0"})
         return made
     return make
 
@@ -345,10 +347,12 @@ def test_usage_limit_pauses_and_the_same_command_resumes(lab, capfd):
     assert all(r["attempt"] == 1 for r in x.records()), "a run that never started is no attempt"
 
 
-def test_limit_in_the_middle_is_a_fault_not_a_failure(lab):
+def test_limit_in_the_middle_is_a_fault_not_a_failure(lab, capfd):
     x = lab()
     x.plan({"error": dict(LIMIT, total_cost_usd=0.4)}, {})
-    assert x.go("pilot") == 0 and x.go("pilot") == 0
+    assert x.go("pilot") == 0
+    assert "PAUSED" in capfd.readouterr().out and len(x.records()) == 1, "no further run may start at a limit"
+    assert x.go("pilot") == 0
     tries = [r for r in x.records() if r["attempt"] == 2]
     assert len(tries) == 1 and tries[0]["status"] == "completed"
     assert len(x.records()) == 13
@@ -729,3 +733,13 @@ def test_commit_message_is_never_used_silently(lab, capfd):
 
 def test_readme_and_preflight_name_the_same_disk_space():
     assert f"{bench.DISK_GB} GB of disk" in (ROOT / "evidence/agents/README.md").read_text()
+
+
+def test_pilot_needs_a_passed_live_check_for_this_model_and_login(lab, capfd):
+    x = lab()
+    x.config["model"] = "another-model"
+    assert x.go("pilot") == 1
+    assert "preflight --live first" in capfd.readouterr().err and x.calls() == []
+    (x.tmp / "work/live-passed.json").unlink()
+    x.config["model"] = "stub-model"
+    assert x.go("pilot") == 1 and x.calls() == []
