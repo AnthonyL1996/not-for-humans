@@ -38,6 +38,7 @@ Licence: LicenseRef-MITNC-1.0 (see LICENSE); templates/ is MIT. No rights are gr
 - [Orchestrators](05-tools-and-frameworks/orchestrators.md): coding orchestrators, licences and caveats
 - [Durable runtimes](05-tools-and-frameworks/durable-runtimes.md): runtimes for long pipelines
 - [Data and eval tools](05-tools-and-frameworks/data-and-eval-tools.md): evaluation, tracing and data tools
+- [Integrations and protocols](05-tools-and-frameworks/integrations-and-protocols.md): MCP vs CLI, A2A, AG-UI, aggregators, infra, banking/brokers, email, notes and social
 
 ## Prompts and templates
 - [Maintenance audits](prompts/maintenance-audits.md): ten repository audits
