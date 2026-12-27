@@ -33,7 +33,7 @@ Never hand an agent raw OAuth access to an aggregator holding personal + cloud +
 **Mandatory guardrails:** Read-only keys by default (withdrawals/trading off); paper-trading endpoints for dev; any live order or transfer requires a deterministic risk engine + out-of-band human confirmation.
 
 - **EU/Global Banks:** **GoCardless Bank Account Data (fka Nordigen) shut down self-serve free signups in 2025.** Use [Enable Banking](https://enablebanking.com) (free personal tier across 2,700+ EEA banks), [SimpleFIN](https://www.simplefin.org) (US/CA, $1.50/mo read-only), [Teller](https://teller.io) (US, free ≤100 live), [Plaid](https://plaid.com) (US/CA, free ≤10 live items), or [Ponto](https://myponto.com) (EU, paid prod).
-- **Brokers & Market Data:** **IBKR** (free API + [ib_async](https://github.com/ib-api-reloaded/ib_async), `BSD-2-Clause`), **Alpaca** (free paper/trading + [alpaca-mcp-server](https://github.com/alpacahq/alpaca-mcp-server), `MIT`; paid SIP $99/mo), [CCXT](https://github.com/ccxt/ccxt) (`MIT`), and [OpenBB](https://github.com/openbq-org/OpenBB) (`Apache-2.0`).
+- **Brokers & Market Data:** **IBKR** (free API + [ib_async](https://github.com/ib-api-reloaded/ib_async), `BSD-2-Clause`), **Alpaca** (free paper/trading + [alpaca-mcp-server](https://github.com/alpacahq/alpaca-mcp-server), `MIT`; paid SIP $99/mo), [CCXT](https://github.com/ccxt/ccxt) (`MIT`), and [OpenBB](https://github.com/OpenBB-finance/OpenBB) (`Apache-2.0`).
 
 ## 5. Email, notes, social media, and web search
 

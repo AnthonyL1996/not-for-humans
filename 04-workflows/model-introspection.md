@@ -45,7 +45,7 @@ Escalate model customization the same way you escalate orchestration—do not pa
 |---|---|---|---|
 | **0. Prompt / effort** | System prompt, `AGENTS.md`, `reasoning_effort` | Base model tuning | Free and reversible; moves *along* the base accuracy–compute curve |
 | **1. Weight-space surgery** | Closed-form rank-1/ARA edit on a few BF16 attention layers; **0 gradient steps** | [Inkling-2-Mini-Thinkingless](https://huggingface.co/Ash-Eriga/Inkling-2-Mini-Thinkingless) (5 `attn.wo_ud` layers, experts untouched: −35% GPQA tokens at `high`, +4.0 pp LCB v6 at `xhigh`) | Narrow internal behaviors (circular overthinking, refusal, slop) on ~1 GPU |
-| **2. Harness-adapted RL** | [TRL AsyncGRPO](https://huggingface.co/docs/trl/main/en/async_grpo_trainer) LoRA trained on sandboxed [Harbor](https://github.com/laude-institute/harbor) rollouts inside your exact agent harness | [Inkling-2-Mini-pi-adapted](https://huggingface.co/harness-hub/Inkling-2-Mini-pi-adapted) (`r=32` LoRA, verifier reward + tool/token efficiency shaping: −22–33% tool calls, −38–40% tokens, +12.7 pp under 1 h cap) | High-volume agent loops where cutting tool calls and wall-clock timeouts pays for RL compute |
+| **2. Harness-adapted RL** | [TRL AsyncGRPO](https://huggingface.co/docs/trl/main/en/async_grpo_trainer) LoRA trained on sandboxed [Harbor](https://github.com/harbor-framework/harbor) rollouts inside your exact agent harness | [Inkling-2-Mini-pi-adapted](https://huggingface.co/harness-hub/Inkling-2-Mini-pi-adapted) (`r=32` LoRA, verifier reward + tool/token efficiency shaping: −22–33% tool calls, −38–40% tokens, +12.7 pp under 1 h cap) | High-volume agent loops where cutting tool calls and wall-clock timeouts pays for RL compute |
 
 ## Guardrails for weight manipulation
 

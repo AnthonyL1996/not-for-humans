@@ -1,6 +1,6 @@
 # Self-hosted models and database branches
 
-Last verified: 2026-12-26
+Last verified: 2026-12-27
 
 ## Hardware tiers
 

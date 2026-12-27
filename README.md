@@ -4,7 +4,7 @@
 
 Most dev setups are full of human taste: bespoke shells, interactive permission dialogs, sprawling prose wikis, and line-by-line diff review. Coding agents trip over all of it. This playbook flips the default—give agents a boring Linux substrate, make verification mechanical, and let humans review *proof of correctness* instead of raw diffs.
 
-Last verified: 2026-12-26. Versions, licences, and model sizes go stale fast; check the linked source before relying on one.
+Last verified: 2026-12-27. Versions, licences, and model sizes go stale fast; check the linked source before relying on one.
 
 ---
 
@@ -32,7 +32,7 @@ From Lauren Tan's [All Code Is Slop (Except Mine)](https://ai.engineer/talks/O_z
   <img alt="The Inverted Pyramid of Trust: Codebase and API Design at the wide top, down through Static Checks, Runtime Verification, to Prose Rules at the narrow apex" src="assets/diagrams/inverted-pyramid-light.svg" width="100%">
 </picture>
 
-A [2026 study](https://arxiv.org/abs/2602.11988) found that repository context files did not generally raise task success while adding over 20% to inference cost. Keep `AGENTS.md` short and spend tokens on verification artifacts (screenshots, before/after benchmarks, test logs, data-contract reports).
+A [2026 study](https://arxiv.org/abs/2602.11988) found that repository context files did not generally raise task success while adding over 20% to inference cost. Keep `AGENTS.md` short and invest in mechanical checks ([stack guardrails](02-inner-loop-verification/stack-guardrails.md) for JVM/Spring Boot, JS/React, and IaC/Dagger) plus [verification artifacts](02-inner-loop-verification/verification-artifacts.md) (screenshots, before/after benchmarks, test logs, data-contract reports).
 
 ---
 
@@ -74,6 +74,9 @@ Prompts are not security boundaries. Enforce Rules of Engagement, network egress
   <source media="(prefers-color-scheme: dark)" srcset="assets/diagrams/security-defense-in-depth-dark.svg">
   <img alt="Full-Stack Agentic Security and Defense in Depth: Hardware TEE, OS and MicroVM Isolation, External ROE Proxy and Deterministic Gates, and Authorized Red/Blue Loop" src="assets/diagrams/security-defense-in-depth-light.svg" width="100%">
 </picture>
+
+- **Authorized offensive & defensive loops:** [cybersecurity & pentesting](04-workflows/cybersecurity-and-pentesting.md) (hard ROE proxies, proof-by-reproduction, ATT&CK/ATLAS/OWASP `ASI01`–`ASI10`) and [OS & hardware security](01-substrate-os/os-and-hardware-security.md) (microVMs, eBPF/Tetragon, Ghidra+MCP, firmware, GPU TEE, IOMMU).
+- **Beyond prompting:** [model introspection & adaptation](04-workflows/model-introspection.md) (chat-template audits, zero-training weight surgery vs. harness RL), [training data sources](04-workflows/training-data-sources.md) (verifier-backed RL & physical/RF sensing), and [integrations & protocols](05-tools-and-frameworks/integrations-and-protocols.md) (MCP vs. CLI, A2A, banking/brokers, dedicated agent inboxes).
 
 ---
 

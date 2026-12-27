@@ -1,5 +1,7 @@
 # Domain guardrails
 
+Last verified: 2026-12-27
+
 | Domain | Silent failure | Mechanical check |
 |---|---|---|
 | Software | Test edited to pass, broken module boundary | Diff alarm on tests and CI config, dependency linter |
