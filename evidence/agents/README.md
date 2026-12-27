@@ -1,6 +1,6 @@
 # Run the experiment with `claude -p`
 
-Last verified: 2026-12-27. **No agent runs yet.** This runs the [protocol](../PROTOCOL.md) on your machine: Claude Code 2.1.358, model `claude-sonnet-5`, effort high ([config.json](config.json)). Change them before the pilot, never after.
+Last verified: 2026-12-27. **No agent runs yet.** This runs the [protocol](../PROTOCOL.md) on your machine: Claude Code 2.1.358, model `claude-sonnet-5-6`, effort medium (its default) ([config.json](config.json)). Change them before the pilot, never after.
 
 **You need** Docker running (Docker Desktop, OrbStack or Colima; Apple Silicon is fine), Python 3.9 or newer, Git and about 40 GB of disk. In Docker, allow at least 6 GB of memory.
 
@@ -57,7 +57,7 @@ What remains possible:
 
 - **Code in the container can read the token** and use it, or send data to the model API. So revoke the token when you are done.
 - Containers share a kernel. For more distance, run all of this in a virtual machine.
-- The model may remember public code. Claude Code puts its knowledge cutoff at January 2026, and the tasks are from November 2026 or later.
+- The model may remember public code. [Anthropic](https://platform.claude.com/docs/en/models/sonnet-5-6/overview) gives its training data cutoff as October 2026, and the tasks are from November 2026 or later. That is close, so record each change's merge date.
 
 Logs stay in `~/nfh-bench`. Read them before you publish any. Only `study/` is meant for the repository.
 

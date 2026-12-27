@@ -1,7 +1,7 @@
 {
   "claude_version": "2.1.358",
-  "model": "claude-sonnet-5",
-  "effort": "high",
+  "model": "claude-sonnet-5-6",
+  "effort": "medium",
   "timeout": 5400,
   "run_cap_usd": 2.0,
   "total_cap_usd": 200.0
