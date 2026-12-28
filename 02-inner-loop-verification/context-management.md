@@ -8,6 +8,8 @@ Across 18 models, performance became less reliable as input grew, even on simple
 - Give each subtask a fresh context.
 - Pass artifacts (file paths, test output, diffs) between agents instead of transcripts.
 - Verify with a fresh context that has not seen the builder's reasoning.
+- **Recover raw intent after compaction:** Compaction summaries frequently drop, soften, or reverse user decisions (anecdotally 76% of 41 audited compactions in [jjpstack](https://github.com/joshp123/jjpstack)). After compaction, re-read the user's raw messages from the session transcript before resuming.
+- **Warn on truncated shell output:** Agents routinely pipe commands through `head`, `tail`, `sed -n`, `2>/dev/null`, or `|| true` and then claim "none" or "clean" from the sample. Attach [cut-output-hook.py](../templates/cut-output-hook.py) so a one-line reminder arrives alongside truncated output.
 
 ## Tooling to keep context clean
 

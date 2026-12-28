@@ -189,3 +189,19 @@ jobs:
           pathlib.Path("test_ds.py").write_text(ds_code)
           EOF
           pytest -q test_llm_eval.py test_ds.py
+      - name: Test cut-output-hook.py template
+        run: |
+          python3 - <<'EOF'
+          import json, subprocess
+
+          def run_hook(cmd):
+              payload = json.dumps({"tool_name": "Bash", "tool_input": {"command": cmd}})
+              out = subprocess.check_output(["python3", "templates/cut-output-hook.py"], input=payload, text=True)
+              return out.strip()
+
+          assert "head -20" in run_hook("git log | head -20")
+          assert "2>/dev/null" in run_hook("find . -name foo 2>/dev/null")
+          assert "|| true" in run_hook("pytest || true")
+          assert run_hook("pytest -q") == ""
+          print("cut-output-hook.py tests OK.")
+          EOF

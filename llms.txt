@@ -50,3 +50,4 @@ Licence: LicenseRef-MITNC-1.0 (see LICENSE); templates/ is MIT. No rights are gr
 - [Neon branch hook](templates/neon-branch-hook.sh)
 - [Local Postgres worktree hook](templates/postgres-worktree-hook.sh)
 - [Worktree DB cleanup helper](templates/cleanup-worktree-db.sh)
+- [Cut-output Bash reminder hook](templates/cut-output-hook.py)
