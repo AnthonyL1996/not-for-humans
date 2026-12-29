@@ -1,6 +1,6 @@
 # Pretraining, post-training, and frontier data sources
 
-Last verified: 2026-12-27
+Last verified: 2026-12-29
 
 Open corpora, verifiable RL environments, and physical/RF sensing datasets across software engineering, cybersecurity, data science, math, and electronics. Non-commercial (`NC`), copyleft (`SA`/`AGPL`/`GPL`), gated, and unreleased traps are flagged explicitly.
 
@@ -22,6 +22,8 @@ Open corpora, verifiable RL environments, and physical/RF sensing datasets acros
 | [Trend Micro Primus](https://huggingface.co/trendmicro-ailab) | Pretraining / SFT | ODC-By 1.0 (datasets) | Cybersecurity corpora; several HF repos are gated |
 | [CyBench](https://github.com/andyzorigin/cybench) / [NYU CTF Bench](https://github.com/NYU-LLM-CTF/NYU_CTF_Bench) | Held-out eval | Apache-2.0 / **GPL-2.0** | Dockerized CTF challenges—keep strictly out of training sets |
 | [CyberGym](https://github.com/sunblaze-ucb/cybergym) / [OSS-Fuzz](https://github.com/google/oss-fuzz) | Verifiable RL | Apache-2.0 (code); **gated data** | Real-world PoC/patch tasks from sanitizer crashes; gated for dual-use |
+| [BaxBench](https://github.com/logic-star-ai/baxbench) / [SecCodePLT](https://huggingface.co/datasets/Virtue-AI-HUB/SecCodePLT) | AppSec eval | MIT / HF dataset terms | End-to-end backend generation graded by dynamic exploits (`BaxBench`) and CWE security checks |
+| [OWASP ASVS](https://github.com/OWASP/ASVS) / [CheatSheetSeries](https://github.com/OWASP/CheatSheetSeries) / [SecureCode](https://huggingface.co/datasets/scthornton/securecode) | Knowledge / SFT | **`CC-BY-SA-4.0`** / HF terms | Canonical web/API security checklists, implementation guides, and OWASP/CVE SFT pairs |
 
 ## 3. Data science, math, and formal reasoning
 
