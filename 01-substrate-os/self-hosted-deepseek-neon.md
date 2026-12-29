@@ -1,6 +1,6 @@
 # Self-hosted models and database branches
 
-Last verified: 2026-12-27
+Last verified: 2026-12-28
 
 ## Hardware tiers
 
@@ -25,7 +25,7 @@ Match the model and precision to your GPUs before planning worker counts. Worker
 - **Prefix caching (`--enable-prefix-caching`):** Essential for coding agents that resend the same system prompt, `AGENTS.md`, and repo files every turn ([vLLM APC docs](https://docs.vllm.ai/en/latest/features/automatic_prefix_caching/)).
 - **Chunked prefill (`--enable-chunked-prefill`):** Prevents one agent ingesting a large file from stalling short tool calls from other workers.
 - **Tool-call parser verification:** Always run a smoke test of tool calling (`--enable-auto-tool-choice` + model-specific `--tool-call-parser`) on your exact engine version before running multi-step loops.
-- **Speculative decoding with LoRAs:** In a follow-up training run of [Inkling-2-Mini-pi-adapted](https://huggingface.co/harness-hub/Inkling-2-Mini-pi-adapted) (not the released adapter), tiny policy KL (`0.002–0.004 nats/token`) kept a frozen drafter's acceptance flat at `3.21 ± 0.04`, giving ~2.1× faster generation at 1 request (falling to ~1.2× under higher concurrency) without co-training the drafter.
+- **Speculative decoding (base & LoRAs):** Parallel drafters like [DSpine / DSpine2](https://github.com/Tencent/DSpine) (`Apache-2.0`, except listed third-party components; native in vLLM, SGLang, and MLX, with checkpoints for Qwen3/4, DeepSeek-V4.1-Flash, and GLM-5.3-Flash) cut single-stream and low-concurrency latency without changing outputs—note its SGLang examples use Hopper `fa3`, so use Ampere-compatible attention on A100s. In a follow-up training run of [Inkling-2-Mini-pi-adapted](https://huggingface.co/harness-hub/Inkling-2-Mini-pi-adapted) (not the released adapter), tiny policy KL (`0.002–0.004 nats/token`) kept a frozen drafter's acceptance flat at `3.21 ± 0.04`, giving ~2.1× faster generation at 1 request (falling to ~1.2× under higher concurrency) without co-training the drafter.
 - **Single-stream & MoE offload:** `llama.cpp` is competitive for one stream; [colibri](https://github.com/JustVugg/colibri) (`Apache-2.0`) and [ktransformers](https://github.com/kvcache-ai/ktransformers) (`Apache-2.0`) stream large MoE experts across GPU, RAM, and NVMe when weights exceed VRAM.
 - **Consumer recipes & benchmarking:** [club-3090](https://github.com/noonghunna/club-3090) (`Apache-2.0`) collects RTX 3090/4090/5090 serving recipes; [vllm-benchmark-suite](https://github.com/notaDestroyer/vllm-benchmark-suite) (`MIT`) measures vLLM throughput with GPU telemetry before you pick worker caps.
 
